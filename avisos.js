@@ -1,10 +1,10 @@
 import {API,KEY} from './r200.js';
-export function setupDriverNotifications({getToken,onReservation}){
+export function setupDriverNotifications({getToken,onReservation=()=>{},passenger=false}){
  const $=id=>document.getElementById(id),sound=$('activar-sonido'),activate=$('activar-avisos'),test=$('probar-avisos'),disable=$('desactivar-avisos'),status=$('estado-avisos');
  let started=false,registration=null,active=false,working=false,audio=null,soundOn=false,seen=null;
  const supported=typeof navigator!=='undefined'&&'serviceWorker' in navigator&&typeof window!=='undefined'&&'PushManager' in window&&'Notification' in window;
  const say=text=>{status.textContent=text;};
- const controls=()=>{activate.hidden=active;disable.hidden=true;activate.disabled=working||!supported;test.disabled=working||!active;disable.disabled=working||!active;};
+ const controls=()=>{activate.hidden=active;disable.hidden=!passenger||!active;activate.disabled=working||!supported;test.disabled=working||!active;disable.disabled=working||!active;};
 
  function ding(){
   if(!soundOn||!audio||audio.state!=='running')return;
@@ -19,7 +19,7 @@ export function setupDriverNotifications({getToken,onReservation}){
  }
  document.addEventListener?.('pointerdown',()=>{if(started)void enableSound();},{passive:true});
  document.addEventListener?.('keydown',()=>{if(started)void enableSound();});
- sound.onclick=async()=>{
+ if(sound)sound.onclick=async()=>{
   try{const Constructor=window.AudioContext||window.webkitAudioContext;if(!Constructor)throw Error('Este navegador no admite la prueba de sonido.');
    audio=audio||new Constructor();await audio.resume();soundOn=audio.state==='running';if(!soundOn)throw Error('No se pudo activar el sonido. Revisa el volumen y vuelve a intentarlo.');
    ding();say('Timbre fuerte de 3 segundos activado mientras el panel esté abierto y visible. Revisa el volumen del teléfono.');
@@ -47,7 +47,7 @@ export function setupDriverNotifications({getToken,onReservation}){
   const config=await request({action:'config',endpoint:sub?.endpoint});
   if(!sub)sub=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:decode(config.publicKey)});
   await request({action:'subscribe',subscription:sub.toJSON()});
-  active=true;controls();say('Avisos de reservas activos en este celular. Se recuperan automáticamente al abrir la app.');
+  active=true;controls();say('Avisos de Ruta 200 activos en este celular. Se recuperan automáticamente al abrir la app.');
  }
  activate.onclick=()=>run(async()=>{
   if(!supported)return;
@@ -78,7 +78,7 @@ export function setupDriverNotifications({getToken,onReservation}){
    void enableSound();
    await run(async()=>{
     if(window.Notification.permission==='granted')await connect();
-    else say(window.Notification.permission==='denied'?'Las notificaciones están bloqueadas en el celular. Permítelas en la configuración del navegador.':'Permite las notificaciones una sola vez para recibir nuevas reservas.');
+    else say(window.Notification.permission==='denied'?'Las notificaciones están bloqueadas en el celular. Permítelas en la configuración del navegador.':'Permite las notificaciones una sola vez para recibir avisos de Ruta 200.');
    });
   },
   async stop({unsubscribe:remove=false}={}){started=false;seen=null;soundOn=false;if(audio){void audio.close().catch(()=>{});audio=null;}if(remove&&registration){try{await unsubscribe();}catch{say('Se cerraron los avisos en este dispositivo.');}}active=false;controls();}

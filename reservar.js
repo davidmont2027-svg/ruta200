@@ -1,3 +1,4 @@
+import {setupDriverNotifications} from './avisos.js?v=20261129-llegada';
 import {passengerSession,samePhone,logoutPassenger} from './pasajero-auth.js';
 import {presenceRequest} from './presencia-api.js';
 import {rpc,today,token,readLocal,saveLocal,saveTicket,ticketLink,message} from './r200.js?v=20261118-boleto2';
@@ -20,6 +21,10 @@ function renderAvailableDepartures(groups){
  previewList.hidden=!previewList.children.length;
  message(previewStatus,previewList.hidden?'No hay salidas con lugares disponibles para esta fecha y recorrido. Prueba otra fecha.':'Hora local de '+origin()+'. Los lugares se confirman al reservar.');
 }
+const passengerNotices=document.getElementById('activar-avisos')&&setupDriverNotifications({
+ passenger:true,
+ getToken:async()=> (await passengerSession())?.access_token
+});
 async function checkAccess(){
  if(busy)return;busy=true;accessReady=false;button.disabled=true;$('contenido').classList.add('hidden');
  $('reintentar-acceso').hidden=true;$('reintentar-acceso').disabled=true;message($('estado-acceso'),'Comprobando tu acceso…');
@@ -32,12 +37,13 @@ async function checkAccess(){
   if(!/^\d{10}$/.test(phone)){location.replace('index.html');return;}
   $('telefono').value=phone;accessReady=true;$('contenido').classList.remove('hidden');
   $('estado-acceso').hidden=true;$('reintentar-acceso').hidden=true;
+  void passengerNotices?.start();
  }catch(e){$('estado-acceso').hidden=false;$('reintentar-acceso').hidden=false;message($('estado-acceso'),e.message,true);}
  finally{busy=false;$('reintentar-acceso').disabled=false;}
  if(accessReady)await load();
 }
 $('reintentar-acceso').onclick=checkAccess;
-$('cerrar-pasajero').onclick=async()=>{if(busy)return;busy=true;try{await logoutPassenger();}finally{location.replace('index.html');}};
+$('cerrar-pasajero').onclick=async()=>{if(busy)return;busy=true;try{await passengerNotices?.stop({unsubscribe:true});await logoutPassenger();}finally{location.replace('index.html');}};
 function options(){
  const previous=departure.value;departure.replaceChildren();
  const groups=new Map();for(const t of trips){if(!groups.has(t.hora))groups.set(t.hora,[]);groups.get(t.hora).push(t);}

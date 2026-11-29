@@ -1,5 +1,5 @@
 import {setupOperatorPasskeys} from './operator-passkeys.js?v=20261119-compacta1';
-import {setupDriverNotifications} from './avisos.js?v=20261119-auto1';
+import {setupDriverNotifications} from './avisos.js?v=20261129-llegada';
 import {createCaptcha} from './captcha.js?v=20261119-wait1';
 import {API,KEY,rpc,today,message as baseMessage} from './r200.js';
 import {fotosVehiculos} from './vehiculos.js';
@@ -126,11 +126,11 @@ function tripPassengerList(h){
        }));
       }
      }
-     if(closure.finalizado&&record?.abordo&&person.estado==='confirmada'){
+     if((closure.finalizado||closure.puede_calificar)&&record?.abordo&&person.estado==='confirmada'){
       if(record.estrellas)row.append(p('Reseña del pasajero: '+record.estrellas+' de 5'+(record.comentario?' · '+record.comentario:'')));
       if(record.nota_chofer)row.append(p('Nota del conductor: '+record.nota_chofer));
       if(record.nota_admin)row.append(p('Seguimiento de administración: '+record.nota_admin));
-      row.append(closureAction('Guardar nota del pasajero',async()=>{
+      row.append(closureAction(data.administrador?'Registrar seguimiento':'Calificar a mi pasajero',async()=>{
        const note=prompt('¿Cómo fue el viaje con este pasajero? (Hasta 500 caracteres)',(data.administrador?record.nota_admin:record.nota_chofer)||'');
        if(note?.trim())await call('r200_cierre_viaje',{p_horario:h.id,p_accion:'nota',p_reserva:person.id,p_nota:note});
       }));
