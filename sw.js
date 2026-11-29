@@ -16,15 +16,17 @@ self.addEventListener('push',event=>{
  const body=typeof payload.body==='string'?payload.body.slice(0,180):'Abre tu panel para revisar tus reservaciones.';
  const tag=typeof payload.tag==='string'?payload.tag.slice(0,100):'r200-aviso';
  event.waitUntil(Promise.all([
-  self.registration.showNotification(title,{body,tag,icon:new URL('icons/ruta200-192.png',self.registration.scope).href,badge:new URL('icons/ruta200-192.png',self.registration.scope).href,vibrate:[200,100,200],data:{url:new URL('admin.html#reservas-panel',self.registration.scope).href}}),
-  self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>{for(const client of clients)client.postMessage({type:'r200-nueva-reserva'});})
+  self.registration.showNotification(title,{body,tag,icon:new URL('icons/ruta200-192.png',self.registration.scope).href,badge:new URL('icons/ruta200-192.png',self.registration.scope).href,vibrate:[200,100,200],data:{page:payload.page==='tickets'?'tickets':'panel'}}),
+  payload.page ? Promise.resolve() : self.clients.matchAll({type:'window',includeUncontrolled:true}).then(clients=>{for(const client of clients)client.postMessage({type:'r200-nueva-reserva'});})
  ]));
 });
 self.addEventListener('notificationclick',event=>{
  event.notification.close();
- const url=new URL('admin.html#reservas-panel',self.registration.scope).href;
+ const path=event.notification.data?.page==='tickets'?'reservar.html#mis-boletos-panel':'admin.html#reservas-panel';
+ const target=new URL(path,self.registration.scope);
+ const url=target.href;
  event.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(async clients=>{
-  const client=clients.find(c=>new URL(c.url).pathname===new URL('admin.html',self.registration.scope).pathname);
+  const client=clients.find(c=>new URL(c.url).pathname===target.pathname);
   if(client){await client.focus();return client.navigate(url);}return self.clients.openWindow(url);
  }));
 });
