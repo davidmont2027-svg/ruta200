@@ -194,7 +194,29 @@ function contactosPasajero(phone,name='pasajero',trip=null,status=''){
 }
 function renderFleet(){
  $('flota-panel').hidden=!data.administrador||!vistaTodos;const list=$('flota');list.replaceChildren();
- for(const c of data.conductores){const v=data.vehiculos.find(x=>x.id===c.vehiculo_id);if(!v)continue;const card=document.createElement('article');const photo=fotosVehiculos[v.id];if(photo){const img=document.createElement('img');img.src=photo.src;img.alt=photo.alt;img.style.cssText='width:100%;height:180px;object-fit:contain;border-radius:10px';card.append(img);}const name=document.createElement('strong');name.textContent=c.nombre;card.append(name,p(v.marca+' '+v.modelo+' · '+v.color));list.append(card);}
+ for(const c of data.conductores){
+  const v=data.vehiculos.find(x=>x.id===c.vehiculo_id);
+  if(!v)continue;
+  const card=document.createElement('article');
+  const esVersaAzael=c.nombre.trim().toLowerCase()==='azael' &&
+   v.modelo.toLowerCase().includes('versa') && /v[-–\s]?drive/i.test(v.modelo) &&
+   v.color.trim().toLowerCase()==='azul';
+  const photo=esVersaAzael
+   ? {src:'vehiculos/versa-vdrive-azul-azael.webp',alt:'Imagen de referencia del Nissan Versa V-Drive 2022 azul'}
+   : fotosVehiculos[v.id];
+  if(photo){
+   const img=document.createElement('img');
+   img.src=photo.src;
+   img.alt=photo.alt;
+   img.style.cssText='width:100%;height:180px;object-fit:contain;border-radius:10px';
+   card.append(img);
+  }
+  const name=document.createElement('strong');
+  name.textContent=c.nombre;
+  const modelo=esVersaAzael ? 'Versa V-Drive 2022' : v.modelo;
+  card.append(name,p(v.marca+' '+modelo+' · '+v.color));
+  list.append(card);
+ }
  if(data.administrador&&vistaTodos&&!list.children.length)list.append(p('No hay conductores activos con vehículo asignado.'));
 }
 function renderReservations(){
