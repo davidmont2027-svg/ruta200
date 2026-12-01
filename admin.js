@@ -204,7 +204,19 @@ function renderFleet(){
   const photo=esVersaAzael
    ? {src:'vehiculos/versa-vdrive-azul-azael.webp',alt:'Imagen de referencia del Nissan Versa V-Drive 2022 azul'}
    : fotosVehiculos[v.id];
-  if(photo){
+  const fondoPlayero={
+   1:{position:'left',alt:'MG5 blanco de Blanca frente al mar'},
+   5:{position:'right',alt:'Nissan Versa azul de Francisco frente al mar'}
+  }[v.id];
+  if(fondoPlayero){
+   const image=document.createElement('div');
+   image.setAttribute('role','img');
+   image.setAttribute('aria-label',fondoPlayero.alt);
+   image.style.cssText='width:min(100%, 180px);aspect-ratio:1;margin-inline:auto;border-radius:10px;background-size:200% 100%;background-repeat:no-repeat';
+   image.style.backgroundImage='url("vehiculos/blanca-francisco-playa.png")';
+   image.style.backgroundPosition=fondoPlayero.position+' center';
+   card.append(image);
+  }else if(photo){
    const img=document.createElement('img');
    img.src=photo.src;
    img.alt=photo.alt;
