@@ -1,0 +1,17 @@
+.rastreo { color-scheme: dark; margin: 0; background: #12120f; color: #f8f3e7; font: 1rem/1.5 system-ui, sans-serif; }
+.rastreo main { max-width: 36rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem); }
+.rastreo a { color: #f1cb70; }
+.rastreo .marca { font-weight: 800; }
+.rastreo h1 { font-size: clamp(2rem, 7vw, 3rem); line-height: 1.1; }
+.rastreo label { display: block; margin-bottom: .4rem; }
+.consulta { display: flex; flex-wrap: wrap; gap: .5rem; }
+.rastreo input, .rastreo button { padding: .7rem; border: 1px solid #847247; border-radius: .6rem; font: inherit; }
+.rastreo input { flex: 1 1 13rem; min-width: 0; background: #201f18; text-transform: uppercase; }
+.rastreo button { background: #f1cb70; color: #17140d; font-weight: 750; cursor: pointer; }
+#resultado { background: #232118; border: 1px solid #605130; border-radius: 1rem; padding: 1rem 1.25rem; }
+#resultado h2 { margin: 0; }
+#progreso { list-style: none; padding: 0; margin: 1rem 0 0; }
+#progreso li { padding: .65rem .85rem; border-left: 3px solid #6e6856; color: #d5cdb6; }
+#progreso .hecho { border-color: #f1cb70; }
+#progreso [aria-current="step"] { background: #3b321d; color: #ffe3a0; font-weight: 800; }
+.rastreo .ayuda { display: inline-block; margin-top: 1.25rem; }

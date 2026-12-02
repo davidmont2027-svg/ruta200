@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#12120f">
+<title>Rastrea tu paquete | RUTA 200</title>
+<link rel="stylesheet" href="paqueteria.css">
+</head>
+<body class="rastreo">
+<main>
+<a class="marca" href="./">← RUTA 200</a>
+<h1>Rastrea tu paquete</h1>
+<form id="rastrear">
+<label for="folio">Folio de seguimiento</label>
+<div class="consulta"><input id="folio" required maxlength="25" placeholder="R200-…" autocomplete="off" autocapitalize="characters" spellcheck="false"><button>Rastrear</button></div>
+</form>
+<p id="aviso" role="status"></p>
+<section id="resultado" hidden aria-labelledby="recorrido">
+<h2 id="recorrido"></h2>
+<p id="actualizacion"></p>
+<ol id="progreso">
+<li>Recibido</li><li>En camino</li><li>Listo para recoger</li><li>Entregado</li>
+</ol>
+</section>
+<a class="ayuda" href="https://wa.me/523348455057?text=Hola%2C%20quiero%20cotizar%20un%20env%C3%ADo%20con%20Ruta%20200.">Cotizar un envío por WhatsApp ↗</a>
+</main>
+<script type="module" src="paqueteria.js"></script>
+</body>
+</html>
