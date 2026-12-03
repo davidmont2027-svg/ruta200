@@ -1,6 +1,14 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#12120f"><title>Reserva tu viaje | RUTA 200</title>
-<link rel="stylesheet" href="reserva.css?v=20261116-boleto1"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/ruta200-apple-180.png"><meta name="apple-mobile-web-app-title" content="RUTA 200"><link rel="stylesheet" href="pwa.css?v=20261116-1"><link rel="stylesheet" href="nueva-interfaz.css?v=20261119-1"></head><body>
+<link rel="stylesheet" href="reserva.css?v=20261116-boleto1"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/ruta200-apple-180.png"><meta name="apple-mobile-web-app-title" content="RUTA 200"><link rel="stylesheet" href="pwa.css?v=20261116-1"><link rel="stylesheet" href="nueva-interfaz.css?v=20261119-1"><style>
+.atajos-viaje{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:.45rem;margin:.6rem 0}
+a.atajo-viaje{display:flex;align-items:center;gap:.35rem;min-height:44px;padding:.4rem .55rem;border:1px solid #ccc8b6;border-radius:.65rem;background:#faf8f1;color:#253125;text-decoration:none;font-size:.82rem;line-height:1.25}
+.atajo-viaje strong,.atajo-viaje small{display:block}
+.atajo-viaje small{font-size:.72rem;margin-top:.1rem}
+.atajo-viaje>span:last-child{margin-left:auto}
+a.atajo-paquete{background:#f3ead1;border-color:#d2bd82}
+a.atajo-viaje:focus-visible{outline:2px solid #705922;outline-offset:2px}
+</style></head><body>
 <header class="booking-header"><nav class="wrap"><a class="brand" href="index.html"><strong>RUTA 200</strong><small>Kilómetros que nos acercan</small></a><a class="back" href="index.html">← Inicio</a></nav>
 <div class="wrap heading"><p class="eyebrow">Tepic ⇄ Mezcales</p><h1>Reserva tu próximo viaje.</h1><p>Elige tu salida. Tu lugar te espera.</p></div></header>
 <div class="access-status wrap"><p id="estado-acceso" role="status" aria-live="polite">Comprobando tu acceso…</p><button id="reintentar-acceso" type="button" hidden>Volver a comprobar acceso</button></div>
@@ -12,9 +20,9 @@
 <section class="panel" data-booking-step="0" aria-labelledby="viaje-titulo"><div class="section-title"><span class="step">01</span><div><p class="eyebrow">Tu recorrido</p><h2 id="viaje-titulo">Elige tu viaje</h2></div></div>
 <div class="form-grid"><div><label for="ruta">Recorrido</label><select id="ruta"><option value="ida">Tepic → Mezcales</option><option value="vuelta">Mezcales → Tepic</option></select></div><div><label for="fecha">Fecha del viaje</label><input type="date" id="fecha"></div></div>
 <details id="vista-previa-salidas"><summary>Ver salidas disponibles</summary><p id="vista-previa-estado" class="muted" role="status" aria-live="polite"></p><ul id="vista-previa-lista" hidden></ul></details>
-<p><strong>¿No encuentras una salida a tu hora?</strong><br>Dinos cuándo necesitas viajar y revisamos qué opciones tenemos.</p><p><a data-pedir-horario href="https://wa.me/523348455057" target="_blank" rel="noopener noreferrer">Pedir otro horario por WhatsApp ↗</a></p>
+<div class="atajos-viaje"><a class="atajo-viaje" data-pedir-horario href="https://wa.me/523348455057" target="_blank" rel="noopener noreferrer"><span><strong>¿Otro horario?</strong><small>Pídelo por WhatsApp</small></span><span aria-hidden="true">↗</span></a><a class="atajo-viaje atajo-paquete" href="https://wa.me/523348455057?text=Hola%2C%20Ruta%20200.%20Quiero%20cotizar%20el%20env%C3%ADo%20de%20un%20paquete." target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📦</span><span><strong>Envía tu paquete</strong><small>Cotiza por WhatsApp</small></span><span aria-hidden="true">↗</span></a></div>
 <div class="booking-map" id="booking-map"></div></section><section class="panel" data-booking-step="2" aria-labelledby="horario-titulo"><h2 id="horario-titulo">Elige tu salida</h2><label for="salida">Hora de salida</label><select id="salida" aria-describedby="estado-reserva"></select><p class="muted">Las horas corresponden a la ciudad de salida.</p>
-<p><strong>¿No encuentras una salida a tu hora?</strong><br>Dinos cuándo necesitas viajar y revisamos qué opciones tenemos.</p><p><a data-pedir-horario href="https://wa.me/523348455057" target="_blank" rel="noopener noreferrer">Pedir otro horario por WhatsApp ↗</a></p>
+<div class="atajos-viaje"><a class="atajo-viaje" data-pedir-horario href="https://wa.me/523348455057" target="_blank" rel="noopener noreferrer"><span><strong>¿Otro horario?</strong><small>Pídelo por WhatsApp</small></span><span aria-hidden="true">↗</span></a></div>
 <div class="availability"><p id="estado-reserva" role="status" aria-live="polite"></p><button id="actualizar" type="button" class="secondary">↻ Actualizar disponibilidad</button></div>
 </section>
 <section class="panel" data-booking-step="3" aria-labelledby="pasajero-titulo"><div class="section-title"><span class="step">02</span><div><p class="eyebrow">Contigo en el camino</p><h2 id="pasajero-titulo">Pasajero y asientos</h2></div></div>
