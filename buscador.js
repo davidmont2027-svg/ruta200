@@ -58,7 +58,9 @@ form.onsubmit = async event => {
       const row = document.createElement('li');
       const details = document.createElement('span');
       const time = document.createElement('strong');
-      time.textContent = hour.slice(0, 5) + ' h';
+      const [hours, minutes] = hour.split(':');
+      const hourNumber = Number(hours);
+      time.textContent = (hourNumber % 12 || 12) + ':' + minutes + (hourNumber < 12 ? ' a. m.' : ' p. m.');
       const capacity = document.createElement('small');
       capacity.textContent = available === 1 ? '1 lugar disponible' : available + ' lugares disponibles';
       details.append(time, capacity);
