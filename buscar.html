@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#12120f">
 <meta name="referrer" content="no-referrer">
 <title>Encuentra tu salida | Ruta 200</title>
-<link rel="stylesheet" href="portada.css?v=20261205-buscador">
+<link rel="stylesheet" href="portada.css?v=20261205-mes">
 </head>
 <body>
 <header class="topbar"><nav class="nav wrap" aria-label="Navegación principal">
@@ -15,7 +15,7 @@
 <main>
 <section class="wrap buscador-inicio" id="buscar-salida" aria-labelledby="titulo">
 <h1 id="titulo">Encuentra tu salida</h1>
-<form id="form-buscador" action="acceso.html">
+<form id="form-buscador" action="resultados.html">
 <div class="buscador-ruta">
 <label>Desde<select id="buscar-origen" name="origen"><option>Tepic</option><option>Mezcales</option></select></label>
 <button id="invertir-ruta" type="button" aria-label="Invertir recorrido">⇄</button>
@@ -25,17 +25,13 @@
 <label>Fecha de salida<input type="date" id="buscar-fecha" name="fecha" required></label>
 <label>Pasajeros<select id="buscar-asientos" name="asientos"><option value="1">1 persona</option><option value="2">2 personas</option><option value="3">3 personas</option><option value="4">4 personas</option></select></label>
 </div>
-<button class="cta" id="boton-buscar">Buscar salidas</button>
+<button class="cta" id="boton-buscar" name="periodo" value="dia">Buscar salidas</button>
+<button class="cta buscador-secundario" name="periodo" value="mes">Buscar todo el mes de la fecha elegida</button>
 <p class="buscador-precio">$250 MXN por asiento · Pago al abordar</p>
 </form>
-<section id="resultados-salidas" aria-labelledby="titulo-resultados" hidden>
-<h2 id="titulo-resultados" tabindex="-1">Salidas disponibles</h2>
-<p id="estado-busqueda" role="status"></p>
-<ul id="lista-salidas"></ul>
-<a id="buscar-otro-horario" href="https://wa.me/523348455057" target="_blank" rel="noopener" hidden>¿Otro horario? Pídelo por WhatsApp ↗</a>
-</section>
+
 </section>
 </main>
-<script type="module" src="buscador.js?v=20261205-12h"></script>
+<script type="module" src="busqueda-mensual.js?v=1"></script>
 </body>
 </html>

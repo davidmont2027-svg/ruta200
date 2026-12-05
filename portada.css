@@ -44,3 +44,8 @@
 #lista-salidas strong{display:block;color:#f0c874}
 #lista-salidas small{color:#ded0b2}
 #buscar-otro-horario{color:#f0c874}
+
+#form-buscador .buscador-secundario{width:100%;background:#31271a;color:#f0c874;border:1px solid #685635;cursor:pointer;text-align:center}
+#editar-busqueda{display:inline-block;margin-bottom:16px;color:#efc779}
+#lista-salidas .fecha-salidas{display:block;border:0;padding:10px 0 0;background:transparent;font-weight:750}
+#lista-salidas .datos-carro{display:block;margin-top:4px;color:#efe4cf}

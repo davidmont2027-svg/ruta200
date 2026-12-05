@@ -47,15 +47,16 @@ async function checkAccess(){
 $('reintentar-acceso').onclick=checkAccess;
 $('cerrar-pasajero').onclick=async()=>{if(busy)return;busy=true;try{await passengerNotices?.stop({unsubscribe:true});await logoutPassenger();}finally{location.replace('index.html');}};
 function options(){
- const previous=preferredHour||departure.value;preferredHour='';departure.replaceChildren();
+ const requested=preferredHour;
+ const previous=requested||departure.value;preferredHour='';departure.replaceChildren();
  const groups=new Map();for(const t of trips){if(!groups.has(t.hora))groups.set(t.hora,[]);groups.get(t.hora).push(t);}
  renderAvailableDepartures(groups);
  for(const [hour,items] of groups){const o=document.createElement('option');o.value=hour;const available=items.reduce((a,t)=>a+t.disponibles,0);o.textContent=hour+' — '+available+' lugar(es) disponible(s)';o.disabled=!items.some(t=>t.disponibles>=Number(seats.value));departure.append(o);}
  if([...departure.options].some(o=>o.value===previous&&!o.disabled))departure.value=previous;
- else departure.value=[...departure.options].find(o=>!o.disabled)?.value||'';
+ else departure.value=requested?'':([...departure.options].find(o=>!o.disabled)?.value||'');
  button.disabled=busy||loading||!departure.value;
  if(!trips.length)message(status,'No hay salidas publicadas para esta fecha y recorrido. Consulta otra fecha o atención al cliente.');
- else if(!departure.value)message(status,'No hay un vehículo con esa cantidad de lugares. Prueba con menos asientos u otra fecha.');
+ else if(!departure.value)message(status,requested?'La salida elegida ya no tiene espacio para tu grupo. Elige otro horario o fecha.':'No hay un vehículo con esa cantidad de lugares. Prueba con menos asientos u otra fecha.');
  else message(status,'Hora local de '+origin()+'. Disponibilidad sujeta a confirmación al reservar.');
  $('total').textContent='$'+Number(seats.value)*250+' MXN';
  renderTripCards();

@@ -306,6 +306,36 @@ $('crear').onsubmit=e=>{e.preventDefault();mutate(async()=>{
  finally{for(const el of controls)el.disabled=false;}
  });};
 let publicarPaso=0,publicarAsientos=4;
+const revisarFechas=$('publicar-revisar-fechas');
+const diasRepetidos=()=>[...$('publicar-dias').querySelectorAll('input:checked')].map(input=>Number(input.value));
+let agendaPublicacion=new Map();
+function prepararAgenda(fecha,hora,origen,dias){
+ const mes=fecha.slice(0,7),desde=today(origen);
+ const cursor=new Date(mes+'-01T00:00:00Z');
+ const agenda=new Map();
+ while(cursor.toISOString().slice(0,7)===mes){
+  const dia=cursor.toISOString().slice(0,10);
+  if(dia>=desde && dias.includes(cursor.getUTCDay()))agenda.set(dia,{hora,incluir:true});
+  cursor.setUTCDate(cursor.getUTCDate()+1);
+ }
+ return agenda;
+}
+function mostrarAgenda(){
+ revisarFechas.hidden=agendaPublicacion.size===0;
+ revisarFechas.replaceChildren();
+ for(const [fecha,salida] of agendaPublicacion){
+  const fila=document.createElement('div');
+  const label=document.createElement('label'), incluir=document.createElement('input'), hora=document.createElement('input');
+  incluir.type='checkbox';incluir.checked=salida.incluir;
+  hora.type='time';hora.value=salida.hora;hora.disabled=!salida.incluir;
+  hora.setAttribute('aria-label','Hora de salida para '+fechaVisible(fecha));
+  incluir.onchange=()=>{salida.incluir=incluir.checked;hora.disabled=!salida.incluir;};
+  hora.oninput=()=>{salida.hora=hora.value;};
+  label.append(incluir,document.createTextNode(' '+fechaVisible(fecha)));
+  fila.append(label,hora);revisarFechas.append(fila);
+ }
+}
+
 try{const draft=JSON.parse(sessionStorage.getItem('r200-publicar-borrador'));if(draft){$('publicar-origen').value=draft.origen==='Mezcales'?'Mezcales':'Tepic';$('publicar-fecha').value=draft.fecha||'';$('publicar-hora').value=draft.hora||'';$('publicar-encuentro').value=String(draft.encuentro||'').slice(0,160);publicarAsientos=Number.isInteger(draft.asientos)&&draft.asientos>=1&&draft.asientos<=4?draft.asientos:4;}}catch{}
 if(!$('publicar-fecha').value)$('publicar-fecha').value=today($('publicar-origen').value);
 function guardarPublicacion(){try{sessionStorage.setItem('r200-publicar-borrador',JSON.stringify({origen:$('publicar-origen').value,fecha:$('publicar-fecha').value,hora:$('publicar-hora').value,encuentro:$('publicar-encuentro').value,asientos:publicarAsientos}));}catch{}}
@@ -337,7 +367,7 @@ $('publicar-origen').onchange=()=>{guardarPublicacion();mostrarPublicacion();};
 $('publicar-menos').onclick=()=>{publicarAsientos=Math.max(1,publicarAsientos-1);guardarPublicacion();mostrarPublicacion();};
 $('publicar-mas').onclick=()=>{publicarAsientos=Math.min(4,publicarAsientos+1);guardarPublicacion();mostrarPublicacion();};
 $('publicar-atras').onclick=()=>{if(busy)return;publicarPaso=Math.max(0,publicarPaso-1);message($('publicar-error'),'');mostrarPublicacion();};
-$('publicar-otra').onclick=()=>{$('publicar-listo').hidden=true;$('publicar-form').hidden=false;publicarPaso=0;mostrarPublicacion();};
+$('publicar-otra').onclick=()=>{$('publicar-listo').hidden=true;$('publicar-form').hidden=false;publicarPaso=0;agendaPublicacion.clear();mostrarAgenda();mostrarPublicacion();};
 $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
  const fecha=$('publicar-fecha').value,hora=$('publicar-hora').value,encuentro=$('publicar-encuentro').value.trim(),origen=$('publicar-origen').value;
  let error='';
@@ -345,12 +375,26 @@ $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
  if(publicarPaso===2&&!/^\d{2}:\d{2}$/.test(hora))error='Elige la hora de salida.';
  if(publicarPaso===3&&(encuentro.length<3||encuentro.length>160))error='Escribe el punto de encuentro (3 a 160 caracteres).';
  message($('publicar-error'),error,!!error);if(error)return;
- if(publicarPaso===3)guardarEncuentro();
+ if(publicarPaso===3){
+  const dias=diasRepetidos();
+  agendaPublicacion=dias.length?prepararAgenda(fecha,hora,origen,dias):new Map();
+  if(dias.length&&!agendaPublicacion.size){message($('publicar-error'),'No quedan fechas de esos días en el mes. Cambia los días o el mes.',true);return;}
+  mostrarAgenda();guardarEncuentro();
+ }
  if(publicarPaso<4){publicarPaso++;mostrarPublicacion();return;}
  const conductor=Number($('conductor').value);if(!data?.conductores.some(c=>c.id===conductor)){message($('publicar-error'),'Selecciona tu conductor y vehículo.',true);return;}
+ const mensual=agendaPublicacion.size>0;
+ const salidas=[...agendaPublicacion].filter(([,salida])=>salida.incluir).map(([fecha,salida])=>({fecha,hora:salida.hora}));
+ if(mensual&&(!salidas.length||salidas.some(s=>!/^\d{2}:\d{2}$/.test(s.hora)))){message($('publicar-error'),'Selecciona por lo menos una fecha y completa su horario.',true);return;}
  const body={p_conductor:conductor,p_fecha:fecha,p_hora:hora,p_origen:origen,p_asientos:publicarAsientos,p_encuentro:encuentro};
  void mutate(async()=>{const inputs=[$('publicar-origen'),$('publicar-fecha'),$('publicar-hora'),$('publicar-encuentro')];for(const input of inputs)input.disabled=true;
- try{const result=await call('r200_publicar_viaje',body);$('publicar-form').hidden=true;$('publicar-listo').hidden=false;message($('publicar-resultado'),result.ya_publicado?'Esta salida ya estaba publicada. Conservamos sus asientos y punto de encuentro actuales.':'Salida publicada. Ya pueden reservar y puedes ajustar sus lugares en «Mis salidas».');try{sessionStorage.removeItem('r200-publicar-borrador');}catch{}}
+ try{const result=mensual
+  ? await call('r200_publicar_salidas_mensuales',{p_conductor:conductor,p_salidas:salidas,p_origen:origen,p_asientos:publicarAsientos,p_encuentro:encuentro})
+  : await call('r200_publicar_viaje',body);
+ $('publicar-form').hidden=true;$('publicar-listo').hidden=false;
+ message($('publicar-resultado'),mensual
+  ? result.creadas+' salidas publicadas. '+result.ya_publicadas+' ya estaban publicadas.'
+  : result.ya_publicado?'Esta salida ya estaba publicada. Conservamos sus asientos y punto de encuentro actuales.':'Salida publicada. Ya pueden reservar y puedes ajustar sus lugares en «Mis salidas».');try{sessionStorage.removeItem('r200-publicar-borrador');}catch{}}
  catch(error){message($('publicar-error'),error.message,true);throw error;}finally{for(const input of inputs)input.disabled=false;}
  });
 };
