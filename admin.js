@@ -203,9 +203,11 @@ function renderFleet(){
   const esVersaAzael=c.nombre.trim().toLowerCase()==='azael' &&
    v.modelo.toLowerCase().includes('versa') && /v[-–\s]?drive/i.test(v.modelo) &&
    v.color.trim().toLowerCase()==='azul';
+  const esGrandI10Eduardo=v.id===8 && v.marca==='Hyundai' && v.modelo==='Grand i10';
+  const fotoGrandI10={src:'vehiculos/grand-i10-blanco-eduardo.webp',alt:'Imagen de referencia del Hyundai Grand i10 blanco 2026 frente al mar'};
   const photo=esVersaAzael
    ? {src:'vehiculos/versa-vdrive-azul-azael.webp',alt:'Imagen de referencia del Nissan Versa V-Drive 2022 azul'}
-   : fotosVehiculos[v.id];
+   : (esGrandI10Eduardo ? fotoGrandI10 : fotosVehiculos[v.id]);
   const fondoPlayero={
    1:{position:'left',alt:'MG5 blanco de Blanca frente al mar'},
    5:{position:'right',alt:'Nissan Versa azul de Francisco frente al mar'}
@@ -228,7 +230,8 @@ function renderFleet(){
   const name=document.createElement('strong');
   name.textContent=c.nombre;
   const modelo=esVersaAzael ? 'Versa V-Drive 2022' : v.modelo;
-  card.append(name,p(v.marca+' '+modelo+' · '+v.color));
+  const anio=esGrandI10Eduardo ? ' '+v.anio : '';
+  card.append(name,p(v.marca+' '+modelo+anio+' · '+v.color));
   list.append(card);
  }
  if(data.administrador&&vistaTodos&&!list.children.length)list.append(p('No hay conductores activos con vehículo asignado.'));
