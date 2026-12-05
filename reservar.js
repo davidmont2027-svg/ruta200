@@ -5,6 +5,8 @@ import {rpc,today,token,readLocal,saveLocal,saveTicket,ticketLink,message} from 
 import {fotosVehiculos} from './vehiculos.js';
 const $=id=>document.getElementById(id);
 const route=$('ruta'),date=$('fecha'),departure=$('salida'),seats=$('asientos'),button=$('continuar'),status=$('estado-reserva');
+const selection=new URLSearchParams(location.search);
+let preferredHour=/^\d{2}:\d{2}(?::\d{2})?$/.test(selection.get('hora')||'') ? selection.get('hora') : '';
 let trips=[],loading=false,busy=false,version=0,accessReady=false;
 const origin=()=>route.value==='ida'?'Tepic':'Mezcales';
 const preview=$('vista-previa-salidas'), previewList=$('vista-previa-lista'), previewStatus=$('vista-previa-estado');
@@ -45,7 +47,7 @@ async function checkAccess(){
 $('reintentar-acceso').onclick=checkAccess;
 $('cerrar-pasajero').onclick=async()=>{if(busy)return;busy=true;try{await passengerNotices?.stop({unsubscribe:true});await logoutPassenger();}finally{location.replace('index.html');}};
 function options(){
- const previous=departure.value;departure.replaceChildren();
+ const previous=preferredHour||departure.value;preferredHour='';departure.replaceChildren();
  const groups=new Map();for(const t of trips){if(!groups.has(t.hora))groups.set(t.hora,[]);groups.get(t.hora).push(t);}
  renderAvailableDepartures(groups);
  for(const [hour,items] of groups){const o=document.createElement('option');o.value=hour;const available=items.reduce((a,t)=>a+t.disponibles,0);o.textContent=hour+' — '+available+' lugar(es) disponible(s)';o.disabled=!items.some(t=>t.disponibles>=Number(seats.value));departure.append(o);}
@@ -93,7 +95,16 @@ async function load(){
  try{const data=await rpc('r200_horarios',{p_fecha:date.value,p_origen:origin()});if(current!==version)return;trips=data;loading=false;options();}
  catch(e){if(current!==version)return;trips=[];departure.replaceChildren();$('carros-horario').replaceChildren();loading=false;updateSummary();message(status,e.message,true);message(previewStatus,'No se pudieron consultar las salidas. Cierra y abre la lista para reintentar.',true);}
 }
-date.value=today();date.min=date.value;date.onchange=load;route.onchange=load;seats.onchange=options;
+route.value=selection.get('origen')==='Mezcales'?'vuelta':'ida';
+date.min=today(origin());
+const selectedDate=selection.get('fecha')||'';
+date.value=/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)&&selectedDate>=date.min?selectedDate:date.min;
+if(!date.value)date.value=date.min;
+const selectedSeats=selection.get('asientos')||'';
+if(/^[1-4]$/.test(selectedSeats))seats.value=selectedSeats;
+date.onchange=()=>{preferredHour='';return load();};
+route.onchange=date.onchange;
+seats.onchange=options;
 $('actualizar').onclick=load;
 function bookingMessage(text,error=false){message(status,text,error);message($('estado-confirmacion'),text,error);}
 button.onclick=async()=>{

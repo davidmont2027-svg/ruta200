@@ -33,7 +33,7 @@ function holdConsumedAttempt(){
   timer=setTimeout(()=>{if(!busy){saveAttempt(null);$('iniciar').disabled=false;$('consultar').hidden=true;say('Ya puedes iniciar otra prueba.');}},remaining+1000);
  }
 }
-function approved(){clearCamera();clearTimeout(timer);saveAttempt(null);screen('listo');say('Verificación confirmada por el servidor.');if(production)location.replace('reservar.html');}
+function approved(){clearCamera();clearTimeout(timer);saveAttempt(null);screen('listo');say('Verificación confirmada por el servidor.');if(production)location.replace('reservar.html'+location.search);}
 async function enterSelfie(){
  screen('selfie');$('cerrar').hidden=false;say('Comprobando tu verificación…');
  const status=await presenceRequest({action:'status'});

@@ -23,3 +23,24 @@
 .tutorial-player video{display:block;width:100%;max-width:360px;aspect-ratio:9/16;max-height:75vh;margin:auto;background:#19372b;border-radius:12px;}
 .tutorial-player p{font-size:.85rem;color:inherit;}
 .tutorial-player a{color:inherit;text-decoration:underline;}
+
+.buscador-inicio{max-width:580px;padding-block:30px}
+.buscador-inicio h1{max-width:none;font-size:clamp(29px,7vw,44px);margin:0 0 16px}
+#form-buscador{background:#221e17;border:1px solid #685635;border-radius:18px;padding:clamp(12px,4vw,24px);display:grid;gap:14px}
+.buscador-ruta,.buscador-datos{display:grid;gap:8px;align-items:end}
+.buscador-ruta{grid-template-columns:minmax(0,1fr) 44px minmax(0,1fr)}
+.buscador-datos{grid-template-columns:repeat(2,minmax(0,1fr))}
+#form-buscador label{display:grid;gap:6px;min-width:0;color:#ded0b2;font-weight:650;font-size:13px}
+#form-buscador select,#form-buscador input,#form-buscador output,#invertir-ruta{font:inherit;font-size:16px;width:100%;min-width:0;min-height:46px;padding:8px;color:#fff7e4;background:#161510;border:1px solid #695b41;border-radius:9px;color-scheme:dark}
+#form-buscador output{display:flex;align-items:center}
+#form-buscador #invertir-ruta{font-size:22px;color:#f0c874;background:#3a3020;cursor:pointer}
+#boton-buscar{width:100%;cursor:pointer;font-size:16px}
+#boton-buscar:disabled{opacity:.7;cursor:wait}
+.buscador-precio{text-align:center;font-size:13px;margin:0;color:#ded0b2}
+#resultados-salidas{margin-top:22px}
+#estado-busqueda{color:#d4c7ad}
+#lista-salidas{list-style:none;padding:0;display:grid;gap:8px}
+#lista-salidas li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;background:#221e17;border:1px solid #685635;border-radius:12px;padding:12px}
+#lista-salidas strong{display:block;color:#f0c874}
+#lista-salidas small{color:#ded0b2}
+#buscar-otro-horario{color:#f0c874}

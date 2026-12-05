@@ -6,30 +6,40 @@
 <title>RUTA 200 · Kilómetros que nos acercan | Tepic ⇄ Mezcales</title>
 <meta name="description" content="Viaja entre Tepic y Mezcales con RUTA 200. Consulta salidas y reserva tu asiento por $250 MXN. Pago al abordar.">
 <meta name="theme-color" content="#12120f">
-<link rel="stylesheet" href="portada.css?v=20261120-tutorial1">
+<link rel="stylesheet" href="portada.css?v=20261205-buscador">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/ruta200-apple-180.png"><meta name="apple-mobile-web-app-title" content="RUTA 200"><link rel="stylesheet" href="pwa.css?v=20261116-1"></head>
 <body>
 <a class="skip" href="#contenido">Ir al contenido</a>
 <header class="topbar"><nav class="nav wrap" aria-label="Navegación principal">
 <a class="logo" href="./" aria-label="RUTA 200, inicio"><span class="road" aria-hidden="true">╱╱</span><span><strong>RUTA 200</strong><small>Kilómetros que nos acercan</small></span></a>
-<div class="navlinks"><a href="#como-reservar">Cómo reservar</a><a class="cta compact driver-entry" href="admin.html">Soy conductor →</a><a class="cta compact" href="acceso.html">Reservar</a></div>
+<div class="navlinks"><a href="#como-reservar">Cómo reservar</a><a class="cta compact driver-entry" href="admin.html">Soy conductor →</a><a class="cta compact" href="#buscar-salida">Reservar</a></div>
 </nav></header>
 <main id="contenido">
+<section class="wrap buscador-inicio" id="buscar-salida" aria-labelledby="titulo">
+<h1 id="titulo">Encuentra tu salida</h1>
+<form id="form-buscador" action="acceso.html">
+<div class="buscador-ruta">
+<label>Desde<select id="buscar-origen" name="origen"><option>Tepic</option><option>Mezcales</option></select></label>
+<button id="invertir-ruta" type="button" aria-label="Invertir recorrido">⇄</button>
+<label>Hasta<output id="buscar-destino" for="buscar-origen">Mezcales</output></label>
+</div>
+<div class="buscador-datos">
+<label>Fecha de salida<input type="date" id="buscar-fecha" name="fecha" required></label>
+<label>Pasajeros<select id="buscar-asientos" name="asientos"><option value="1">1 persona</option><option value="2">2 personas</option><option value="3">3 personas</option><option value="4">4 personas</option></select></label>
+</div>
+<button class="cta" id="boton-buscar">Buscar salidas</button>
+<p class="buscador-precio">$250 MXN por asiento · Pago al abordar</p>
+</form>
+<section id="resultados-salidas" aria-labelledby="titulo-resultados" hidden>
+<h2 id="titulo-resultados" tabindex="-1">Salidas disponibles</h2>
+<p id="estado-busqueda" role="status"></p>
+<ul id="lista-salidas"></ul>
+<a id="buscar-otro-horario" href="https://wa.me/523348455057" target="_blank" rel="noopener" hidden>¿Otro horario? Pídelo por WhatsApp ↗</a>
+</section>
+</section>
+<script type="module" src="buscador.js?v=20261205"></script>
 <section id="estreno-app" class="tutorial-home wrap" tabindex="-1" aria-labelledby="estreno-titulo" hidden style="display:none">
 <div><p class="eyebrow">Próximo estreno</p><h2 id="estreno-titulo">Estreno de la app de Ruta 200</h2><p><strong><time datetime="2026-12-10">10 de diciembre de 2026</time></strong></p><p>Muy pronto podrás reservar tu asiento desde la app y viajar con Ruta 200. ¡Nos vemos en el camino!</p></div>
-</section>
-<section class="hero" aria-labelledby="titulo">
-<div class="hero-shade"><div class="wrap hero-grid">
-<div class="hero-copy"><p class="eyebrow">Tepic · Bahía de Banderas</p>
-<h1 id="titulo">Tu viaje<br> empieza aquí.</h1>
-<p class="route">Tepic <span aria-hidden="true">⇄</span> Mezcales</p>
-<p class="intro">Reserva tu lugar y viaja con RUTA 200.</p>
-<p class="price">$250 <span>MXN</span><small>por asiento · Pago al abordar</small></p>
-<a class="cta hero-cta" href="acceso.html">Consultar salidas y reservar <span aria-hidden="true">→</span></a>
-<a class="cta driver-hero" href="admin.html">Entrar como conductor <span aria-hidden="true">→</span></a>
-<a class="whatsapp" href="https://wa.me/523348455057" target="_blank" rel="noopener">Atención por WhatsApp <span aria-hidden="true">→</span></a>
-</div>
-</div></div>
 </section>
 <section class="tutorial-home wrap" aria-labelledby="paqueteria-titulo">
 <div><p class="eyebrow">Paquetería Ruta 200</p><h2 id="paqueteria-titulo">Rastrea tu paquete</h2><p>Consulta el avance de tu envío con tu folio.</p></div>
