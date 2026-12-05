@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12120f">
+<meta name="referrer" content="no-referrer">
+<title>Encuentra tu salida | Ruta 200</title>
+<link rel="stylesheet" href="portada.css?v=20261205-buscador">
+</head>
+<body>
+<header class="topbar"><nav class="nav wrap" aria-label="Navegación principal">
+<a class="logo" href="./"><span><strong>RUTA 200</strong><small>Kilómetros que nos acercan</small></span></a>
+</nav></header>
+<main>
+<section class="wrap buscador-inicio" id="buscar-salida" aria-labelledby="titulo">
+<h1 id="titulo">Encuentra tu salida</h1>
+<form id="form-buscador" action="acceso.html">
+<div class="buscador-ruta">
+<label>Desde<select id="buscar-origen" name="origen"><option>Tepic</option><option>Mezcales</option></select></label>
+<button id="invertir-ruta" type="button" aria-label="Invertir recorrido">⇄</button>
+<label>Hasta<output id="buscar-destino" for="buscar-origen">Mezcales</output></label>
+</div>
+<div class="buscador-datos">
+<label>Fecha de salida<input type="date" id="buscar-fecha" name="fecha" required></label>
+<label>Pasajeros<select id="buscar-asientos" name="asientos"><option value="1">1 persona</option><option value="2">2 personas</option><option value="3">3 personas</option><option value="4">4 personas</option></select></label>
+</div>
+<button class="cta" id="boton-buscar">Buscar salidas</button>
+<p class="buscador-precio">$250 MXN por asiento · Pago al abordar</p>
+</form>
+<section id="resultados-salidas" aria-labelledby="titulo-resultados" hidden>
+<h2 id="titulo-resultados" tabindex="-1">Salidas disponibles</h2>
+<p id="estado-busqueda" role="status"></p>
+<ul id="lista-salidas"></ul>
+<a id="buscar-otro-horario" href="https://wa.me/523348455057" target="_blank" rel="noopener" hidden>¿Otro horario? Pídelo por WhatsApp ↗</a>
+</section>
+</section>
+</main>
+<script type="module" src="buscador.js?v=20261205"></script>
+</body>
+</html>
