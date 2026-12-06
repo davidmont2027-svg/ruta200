@@ -4,7 +4,7 @@ import {setupDriverNotifications} from './avisos.js?v=20261129-llegada';
 import {createCaptcha} from './captcha.js?v=20261119-wait1';
 import {API,KEY,rpc,today,message as baseMessage} from './r200.js';
 import {fotosVehiculos} from './vehiculos.js';
-const $=id=>document.getElementById(id);let session=null,data=null,busy=false,loading=false,vistaTodos=false,fechaVista='';
+const $=id=>document.getElementById(id);let session=null,data=null,busy=false,loading=false,vistaTodos=false,fechaVista='',versionPanel=0;
 function message(el,text,error=false){baseMessage(el,text,error);if(el===$('status'))el.style.color=error?'#8c3024':'#294a35';}
 try{session=JSON.parse(localStorage.getItem('r200-operador')||sessionStorage.getItem('r200-operador'));if(session){localStorage.setItem('r200-operador',JSON.stringify(session));sessionStorage.removeItem('r200-operador');}}catch{}
 let loginCaptcha;
@@ -42,12 +42,12 @@ function showMaintenance(error){
  for(const id of ['horarios-proximos','horarios-pasados','horarios-cancelados','jornada-proxima-contenido','reservaciones','pasajeros','flota','conductor'])$(id).replaceChildren();
  message($('status'),'');return true;
 }
-async function mutate(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn();await load();}catch(e){if(!showMaintenance(e))message($('status'),e.message,true);}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}}
-async function load(){
- if(loading)return;loading=true;
- try{const next=await call('r200_panel');const changed=JSON.stringify(next)!==JSON.stringify(data)||fechaVista!==today('Tepic')+today('Mezcales');data=next;paquetes.sync();$('mantenimiento-panel').hidden=true;$('login-panel').hidden=true;$('panel').hidden=false;$('crear-panel').hidden=!data.conductores.length;if(changed)render();else renderJornada();avisos.updateReservations(data.reservaciones);void avisos.start();enviarDiagnosticoGuardado();message($('status'),'Panel actualizado · '+(data.administrador?'Administrador':'Conductor'));}
- catch(e){if(showMaintenance(e))return;if(!session){$('panel').hidden=true;$('login-panel').hidden=false;security();}message($('status'),e.message,true);}
- finally{loading=false;}
+async function mutate(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn();await load(true);}catch(e){if(!showMaintenance(e))message($('status'),e.message,true);}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}}
+async function load(force=false){
+ if(loading&&!force)return;loading=true;const version=++versionPanel;
+ try{const next=await call('r200_panel');if(version!==versionPanel)return;const changed=JSON.stringify(next)!==JSON.stringify(data)||fechaVista!==today('Tepic')+today('Mezcales');data=next;paquetes.sync();$('mantenimiento-panel').hidden=true;$('login-panel').hidden=true;$('panel').hidden=false;$('crear-panel').hidden=!data.conductores.length;if(changed)render();else renderJornada();avisos.updateReservations(data.reservaciones);void avisos.start();enviarDiagnosticoGuardado();message($('status'),'Panel actualizado · '+(data.administrador?'Administrador':'Conductor'));}
+ catch(e){if(version!==versionPanel||showMaintenance(e))return;if(!session){$('panel').hidden=true;$('login-panel').hidden=false;security();}message($('status'),e.message,true);}
+ finally{if(version===versionPanel)loading=false;}
 }
 function fechaVisible(fecha){const [y,m,d]=fecha.split('-');return d+'/'+m+'/'+y;}
 function horaVisible(hora){const [h,m]=hora.split(':');const n=Number(h);return (n%12||12)+(m==='00'?'':':'+m)+' '+(n<12?'a. m.':'p. m.');}
@@ -216,6 +216,18 @@ async function cancelarViaje(h){
  if(!confirm('¿Cancelar COMPLETAMENTE este viaje? Se cancelarán todas sus reservaciones y se liberarán sus lugares.'))return;
  const motivo=motivoCancelacion('Motivo de la cancelación del viaje (lo verá el pasajero en su boleto):');if(motivo===null)return;
  const result=await call('r200_cancelar_viaje',{p_horario:h.id,p_motivo:motivo});
+ if(result?.cancelado!==true)throw Error('No se pudo confirmar la cancelación del viaje.');
+ // Reflejar la respuesta confirmada aun cuando la siguiente recarga falle.
+ if(data){
+  const canceladoAt=new Date().toISOString();
+  data={...data,
+   horarios:data.horarios.map(viaje=>viaje.id===h.id?{...viaje,activo:false,cancelado_at:viaje.cancelado_at||canceladoAt,cupos_ocupados:0}:viaje),
+   reservaciones:data.reservaciones.map(reserva=>reserva.horario_id===h.id&&reserva.estado==='confirmada'?{...reserva,estado:'cancelada'}:reserva)
+  };
+  renderMisViajes();
+  renderReservations();
+  renderJornada();
+ }
  message($('status'),'Viaje cancelado. '+result.reservas_canceladas+' reservación(es) cancelada(s). Contacta a los pasajeros por llamada o WhatsApp.');
 }
 async function cancelarReserva(id,nombre){
@@ -522,11 +534,11 @@ function renderJornada(){
  $('jornada-viajes').textContent=String(hoy.filter(h=>h.activo).length);
  const confirmadas=data.reservaciones.filter(r=>r.estado==='confirmada'&&viajes.some(h=>h.id===r.horario_id));
  $('jornada-pasajeros').textContent=String(confirmadas.filter(r=>hoy.some(h=>h.id===r.horario_id)).reduce((n,r)=>n+Number(r.asientos),0));
- const proximas=viajes.filter(h=>h.activo&&salidaInstante(h)>=Date.now()).sort((a,b)=>salidaInstante(a)-salidaInstante(b));
+ const proximas=viajes.filter(h=>h.activo&&!h.cancelado_at&&salidaInstante(h)>Date.now()).sort((a,b)=>salidaInstante(a)-salidaInstante(b));
  const h=proximas[0],key=JSON.stringify(h||null);const box=$('jornada-proxima-contenido');
  if(key!==proximaClave){proximaClave=key;box.replaceChildren();
-  if(!h){box.append(p('Aún no tienes salidas publicadas.'));}
-  else{const date=p((grupoViaje(h)==='hoy'?'Hoy':fechaVisible(h.fecha))+' · Hora de '+h.origen),time=p(horaVisible(h.hora_salida));time.className='proxima-hora';const route=p(h.origen+' → '+h.destino);route.className='proxima-ruta';const cupos=p(h.cupos_ocupados+' lugares reservados · '+Math.max(0,h.cupos_totales-h.cupos_ocupados)+' disponibles');cupos.className='proxima-cupos';box.append(date,time,route,p('Encuentro: '+(h.punto_encuentro||'Consulta el punto de encuentro de tu salida.')),cupos);const list=tripPassengerList(h);list.id='proxima-pasajeros-'+h.id;list.children[0].textContent='Ver mis pasajeros';box.append(list);const button=document.createElement('button');button.textContent='Ajustar lugares disponibles';button.onclick=()=>{cambiarFiltroViajes('proximos');abrirVista('viajes');const tarjeta=$('viaje-'+h.id);if(tarjeta){tarjeta.open=true;const opciones=$('administrar-viaje-'+h.id);if(opciones)opciones.open=true;tarjeta.scrollIntoView?.({behavior:'smooth',block:'nearest'});}};box.append(button);}
+  if(!h){box.append(p('No tienes próximas salidas.'));}
+  else{const date=p((grupoViaje(h)==='hoy'?'Hoy':fechaVisible(h.fecha))+' · Hora de '+h.origen),time=p(horaVisible(h.hora_salida));time.className='proxima-hora';const route=p(h.origen+' → '+h.destino);route.className='proxima-ruta';const cupos=p(h.cupos_ocupados+' lugares reservados · '+Math.max(0,h.cupos_totales-h.cupos_ocupados)+' disponibles');cupos.className='proxima-cupos';box.append(date,time,route,p('Encuentro: '+(h.punto_encuentro||'Consulta el punto de encuentro de tu salida.')),cupos);const list=tripPassengerList(h);list.id='proxima-pasajeros-'+h.id;list.children[0].textContent='Ver mis pasajeros';box.append(list);const button=document.createElement('button');button.textContent='Ajustar lugares disponibles';button.onclick=()=>{cambiarFiltroViajes('proximos');abrirVista('viajes');const tarjeta=$('viaje-'+h.id);if(tarjeta){tarjeta.open=true;const opciones=$('administrar-viaje-'+h.id);if(opciones)opciones.open=true;tarjeta.scrollIntoView?.({behavior:'smooth',block:'nearest'});}};const cancel=action('Cancelar salida',()=>cancelarViaje(h));cancel.className='small cancelar-viaje';box.append(button,cancel);}
  }
  const ids=new Set(data.reservaciones.filter(r=>r.estado==='confirmada').map(r=>String(r.id)));
  if(reservasVistas){const nuevas=confirmadas.filter(r=>!reservasVistas.has(String(r.id)));if(nuevas.length){const r=nuevas[0],trip=viajes.find(h=>h.id===r.horario_id);$('jornada-nueva-texto').textContent=r.nombre_pasajero+' · '+r.asientos+' lugar(es) · '+(trip?fechaVisible(trip.fecha)+' · '+horaVisible(trip.hora_salida):'Consulta tu salida');$('jornada-nueva').hidden=false;}}
