@@ -95,3 +95,17 @@ body{background:#f7f5ef;color:#19281f}.operation-header .header-copy{display:non
 #vistas-administrador{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
 #vistas-administrador button{min-height:48px;font-size:.85rem;border-radius:12px;padding:10px;}
 @media(min-width:650px){.jornada-acciones button,.jornada-acciones button.principal{min-height:66px;flex-direction:row;}}
+
+#calendario-publicacion{border:1px solid #c9be9b;border-radius:14px;margin:14px 0 0;padding:10px;min-width:0}
+#calendario-publicacion legend{font-weight:750;padding:0 5px}
+.calendario-navegacion{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:6px;text-align:center}
+#publicar-mes{text-transform:capitalize}
+.calendario-cuadricula{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.calendario-semana{font-size:.74rem;font-weight:650;margin:10px 0 5px}
+#calendario-publicacion button{width:100%;min-width:0;padding:0;min-height:44px;margin:0;border:1px solid #bdb394;border-radius:9px;background:#fffdf6;color:#1a251b;font-weight:750}
+#calendario-publicacion button[aria-pressed=true]{background:#edc874;color:#17241b;border-color:#7c5e20;box-shadow:inset 0 0 0 1px #7c5e20}
+#calendario-publicacion button:disabled{opacity:.38;cursor:default}
+#publicar-fechas-conteo{margin:12px 0 2px;font-weight:750}
+#publicar-revisar-fechas>div{display:grid;grid-template-columns:1fr minmax(96px,auto);gap:6px;align-items:center}
+#publicar-revisar-fechas label{display:flex;gap:6px;align-items:center}
+#publicar-revisar-fechas input[type=checkbox]{width:20px;min-height:20px;margin:0;flex-shrink:0}
