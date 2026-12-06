@@ -44,12 +44,12 @@ window.addEventListener('beforeinstallprompt',event=>{
 });
 window.addEventListener('appinstalled',()=>{deferred=null;installedHere=true;writeFlag(installedKey);sync();});
 if(button)button.addEventListener('click',async()=>{
- if(!deferred){if(help)help.open=true;say('Sigue las instrucciones para tu navegador. Si abriste el enlace dentro de otra app, ábrelo primero en Chrome o Safari.');return;}
+ if(!deferred){if(help){help.hidden=false;help.open=true;}say('Sigue las instrucciones para tu navegador. Si abriste el enlace dentro de otra app, ábrelo primero en Chrome o Safari.');return;}
  const event=deferred;deferred=null;button.disabled=true;
  try{
   await event.prompt();const choice=await event.userChoice;
   say(choice.outcome==='accepted'?'Instalación solicitada. Revisa la confirmación de tu navegador.':'Puedes instalarla después desde el menú de tu navegador.');
- }catch{if(help)help.open=true;say('Usa el menú de tu navegador para instalar RUTA 200.');}
+ }catch{if(help){help.hidden=false;help.open=true;}say('Usa el menú de tu navegador para instalar RUTA 200.');}
  finally{button.disabled=false;button.textContent='Cómo instalar RUTA 200';}
 });
 // Only a connection warning; the server remains the source of truth for every booking.
