@@ -109,3 +109,19 @@ body{background:#f7f5ef;color:#19281f}.operation-header .header-copy{display:non
 #publicar-revisar-fechas>div{display:grid;grid-template-columns:1fr minmax(96px,auto);gap:6px;align-items:center}
 #publicar-revisar-fechas label{display:flex;gap:6px;align-items:center}
 #publicar-revisar-fechas input[type=checkbox]{width:20px;min-height:20px;margin:0;flex-shrink:0}
+
+.filtros-mis-viajes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#salidas-panel .filtros-mis-viajes button{margin:0;min-width:0;min-height:44px;padding:6px 2px;border:1px solid #bcb495;border-radius:11px;background:#fffcf3;color:#253528;font-size:clamp(.68rem,3vw,.91rem)}
+#salidas-panel .filtros-mis-viajes button[aria-pressed=true]{background:#efe0b6;border-color:#80642d;color:#2f2918}
+#salidas-panel .lista-mis-viajes{gap:9px}
+.lista-mis-viajes:not([hidden]){display:grid}
+.resumen-mis-viajes{border:1px solid #cac5ae;border-radius:13px;background:#fffdf6;overflow:hidden}
+.resumen-mis-viajes>summary{position:relative;display:grid;gap:6px;padding:11px 35px 10px 12px;list-style:none;cursor:pointer}
+.resumen-mis-viajes>summary::-webkit-details-marker{display:none}
+.resumen-mis-viajes>summary::after{content:'⌄';position:absolute;top:10px;right:13px;color:#725927;font-size:1.1rem}
+.resumen-mis-viajes[open]>summary::after{transform:rotate(180deg)}
+.fecha-mis-viajes{font-size:1.1rem;color:#17281c}
+.ruta-mis-viajes{display:grid;gap:5px;border-left:2px solid #aa8847;padding-left:10px;margin:0 0 0 3px;color:#293a29;font-weight:700}
+.pie-mis-viajes{border-top:1px solid #e5dfcd;padding-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;font-size:.8rem}
+.cupos-mis-viajes{font-weight:700;color:#4e5337}
+.resumen-mis-viajes>.pasajeros-salida,.resumen-mis-viajes>.administrar-viaje{margin:0 12px 10px}

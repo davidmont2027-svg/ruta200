@@ -39,7 +39,7 @@ function action(label,fn){const e=document.createElement('button');e.className='
 function showMaintenance(error){
  if(!error?.message?.startsWith('Aplicación en mantenimiento'))return false;
  void avisos.stop();data=null;paquetes.reset();$('panel').hidden=true;$('login-panel').hidden=true;$('mantenimiento-panel').hidden=false;
- for(const id of ['horarios','horarios-proximos','horarios-pasados','jornada-proxima-contenido','reservaciones','pasajeros','flota','conductor'])$(id).replaceChildren();
+ for(const id of ['horarios-proximos','horarios-pasados','horarios-cancelados','jornada-proxima-contenido','reservaciones','pasajeros','flota','conductor'])$(id).replaceChildren();
  message($('status'),'');return true;
 }
 async function mutate(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn();await load();}catch(e){if(!showMaintenance(e))message($('status'),e.message,true);}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}}
@@ -61,6 +61,18 @@ $('vista-todos-carros').onclick=()=>{
  abrirVista('viajes');
 };
 function grupoViaje(h){const hoy=today(h.origen);return h.fecha<hoy?'pasados':h.fecha>hoy?'proximos':'hoy';}
+const filtrosViajes={
+ proximos:'No tienes próximos viajes.',
+ pasados:'No tienes viajes anteriores.',
+ cancelados:'No tienes viajes cancelados.'
+};
+let filtroViajes='proximos';
+function cambiarFiltroViajes(filtro){
+ filtroViajes=filtro;
+ if(data)renderMisViajes();
+}
+for(const filtro of Object.keys(filtrosViajes))$('filtro-'+filtro).onclick=()=>cambiarFiltroViajes(filtro);
+
 function render(){
  fechaVista=today('Tepic')+today('Mezcales');
  const conductorPropio=data.conductores.find(c=>propios().includes(c.id));
@@ -68,30 +80,70 @@ function render(){
  $('vistas-administrador').hidden=!data.administrador;
  $('vista-mis-viajes').disabled=!vistaTodos;$('vista-todos-carros').disabled=vistaTodos;
  $('salidas-titulo').textContent=vistaTodos?'Salidas de todos los carros':'Mis salidas';
- $('resumen-viajes').textContent=vistaTodos?'Ver viajes de hoy · Todos los carros':'Ver mis viajes de hoy';
  const selected=$('conductor').value;$('conductor').replaceChildren();for(const c of data.conductores){if(data.administrador&&!vistaTodos&&!propios().includes(c.id))continue;const v=data.vehiculos.find(x=>x.id===c.vehiculo_id);if(!v?.activo)continue;const o=document.createElement('option');o.value=c.id;o.textContent=c.nombre+' · '+v.modelo+' '+v.color;$('conductor').append(o);}if(selected&&data.conductores.some(c=>String(c.id)===selected&&(vistaTodos||!data.administrador||propios().includes(c.id))))$('conductor').value=selected;else if(borrador?.conductor&&data.conductores.some(c=>String(c.id)===borrador.conductor&&(vistaTodos||!data.administrador||propios().includes(c.id))))$('conductor').value=borrador.conductor;else if(propios().length)$('conductor').value=propios()[0];
  $('conductor').disabled=!data.administrador;
- renderFleet();const expanded=new Set([...document.querySelectorAll('.pasajeros-salida[open],.administrar-viaje[open]')].map(el=>el.id));const listas={hoy:$('horarios'),proximos:$('horarios-proximos'),pasados:$('horarios-pasados')};for(const lista of Object.values(listas))lista.replaceChildren();
- const ordenadas=data.horarios.filter(visible).sort((a,b)=>(grupoViaje(a)==='pasados'&&grupoViaje(b)==='pasados'?-1:1)*(a.fecha.localeCompare(b.fecha)||a.hora_salida.localeCompare(b.hora_salida)));
+ renderFleet();renderMisViajes();mostrarEncuentros();renderReservations();renderPassengers();renderJornada();
+}
+function fechaTarjeta(h){
+ const hoy=today(h.origen);
+ if(h.fecha===hoy)return 'Hoy';
+ const siguiente=new Date(hoy+'T00:00:00Z');
+ siguiente.setUTCDate(siguiente.getUTCDate()+1);
+ if(h.fecha===siguiente.toISOString().slice(0,10))return 'Mañana';
+ const etiqueta=new Intl.DateTimeFormat('es-MX',{weekday:'short',day:'numeric',month:'short',year:h.fecha.slice(0,4)===hoy.slice(0,4)?undefined:'numeric',timeZone:'UTC'}).format(new Date(h.fecha+'T00:00:00Z'));
+ return etiqueta.charAt(0).toUpperCase()+etiqueta.slice(1);
+}
+function renderMisViajes(){
+ const expanded=new Set([...document.querySelectorAll('.resumen-mis-viajes[open],.pasajeros-salida[open],.administrar-viaje[open]')].map(el=>el.id));
+ for(const filtro of Object.keys(filtrosViajes)){
+  const lista=$('horarios-'+filtro);
+  lista.hidden=filtro!==filtroViajes;
+  $('filtro-'+filtro).setAttribute('aria-pressed',String(filtro===filtroViajes));
+  lista.replaceChildren();
+ }
+ const lista=$('horarios-'+filtroViajes),ahora=Date.now();
+ const ordenadas=data.horarios.filter(visible).filter(h=>{
+  const grupo=h.cancelado_at?'cancelados':salidaInstante(h)>ahora?'proximos':'pasados';
+  return grupo===filtroViajes;
+ }).sort((a,b)=>{
+  const orden=salidaInstante(a)-salidaInstante(b);
+  return filtroViajes==='proximos'?orden:-orden;
+ });
  for(const h of ordenadas){
-  const a=document.createElement('article');a.className='salida-card';
-  const info=document.createElement('div');info.className='salida-info';
+  const tarjeta=document.createElement('details');
+  tarjeta.className='resumen-mis-viajes';
+  tarjeta.id='viaje-'+h.id;
+  tarjeta.open=expanded.has(tarjeta.id);
+  const resumen=document.createElement('summary');
+  const fecha=document.createElement('strong');fecha.className='fecha-mis-viajes';fecha.textContent=fechaTarjeta(h);
+  const recorrido=document.createElement('span');recorrido.className='ruta-mis-viajes';
+  const origen=document.createElement('span'),destino=document.createElement('span');
+  origen.textContent=horaVisible(h.hora_salida)+' · '+h.origen;
+  destino.textContent=h.destino;
+  recorrido.append(origen,destino);
   const c=data.conductores.find(c=>c.id===h.conductor_id),v=data.vehiculos.find(v=>v.id===h.vehiculo_id);
-  const title=document.createElement('strong');title.textContent=(h.conductor_nombre||c?.nombre||'Conductor por confirmar')+' · '+(v?.modelo||h.vehiculo_nombre||'Vehículo '+h.vehiculo_id);
-  info.append(title,p('Salida: '+horaVisible(h.hora_salida)),p(fechaVisible(h.fecha)),p(h.origen+' → '+h.destino));
-  const futura=salidaInstante(h)>Date.now();
-  const estado=p(h.cancelado_at?'Viaje cancelado':!h.activo?'Cerrada':!futura?'Salida pasada':Number(h.cupos_ocupados)>=Number(h.cupos_totales)?'Completa':Math.max(0,h.cupos_totales-h.cupos_ocupados)+' lugares disponibles');estado.className='pill';info.append(estado);a.append(info);
-  const disclosure=tripPassengerList(h);a.append(disclosure);disclosure.open=expanded.has(disclosure.id);
+  const identidad=document.createElement('span');identidad.className='pie-mis-viajes';
+  const carro=document.createElement('span');
+  carro.textContent=(h.conductor_nombre||c?.nombre||'Conductor por confirmar')+' · '+(v?.modelo||h.vehiculo_nombre||'Vehículo '+h.vehiculo_id);
+  const futura=salidaInstante(h)>ahora;
+  const ocupados=Number(h.cupos_ocupados),disponibles=Math.max(0,Number(h.cupos_totales)-ocupados);
+  const estado=document.createElement('span');estado.className='cupos-mis-viajes';
+  estado.textContent=h.cancelado_at?'Cancelado':!h.activo?'Cerrado':!futura?ocupados+' reservados':disponibles?disponibles+' libres · '+ocupados+' reservados':'Completo · '+ocupados+' reservados';
+  identidad.append(carro,estado);
+  resumen.append(fecha,recorrido,identidad);
+  tarjeta.append(resumen);
+
+  const disclosure=tripPassengerList(h);tarjeta.append(disclosure);disclosure.open=expanded.has(disclosure.id);
   const administrar=document.createElement('details');administrar.className='administrar-viaje';administrar.id='administrar-viaje-'+h.id;administrar.open=expanded.has(administrar.id);
   const summary=document.createElement('summary');summary.textContent='Administrar viaje';administrar.append(summary);
   if(!h.cancelado_at&&futura){const cancel=action('Cancelar viaje completo',()=>cancelarViaje(h));cancel.className='small cancelar-viaje';administrar.append(cancel);}
   if(h.punto_encuentro)administrar.append(p('Encuentro: '+h.punto_encuentro));
   if(h.activo&&futura)administrar.append(ajusteAsientos(h));
   if(data.administrador&&h.activo&&futura)administrar.append(action('Cerrar nuevas reservas',async()=>{if(confirm('¿Cerrar esta salida a nuevas reservas? Los boletos se conservan.'))await call('r200_cerrar_horario',{p_horario:h.id});}));
-  a.append(administrar);
-  listas[grupoViaje(h)].append(a);
- }for(const [grupo,lista] of Object.entries(listas))if(!lista.children.length)lista.textContent=grupo==='hoy'?'No tienes viajes para hoy.':grupo==='proximos'?'No tienes próximos viajes.':'No hay viajes pasados.';
- mostrarEncuentros();renderReservations();renderPassengers();renderJornada();
+  if(administrar.children.length>1)tarjeta.append(administrar);
+  lista.append(tarjeta);
+ }
+ if(!lista.children.length)lista.append(p(filtrosViajes[filtroViajes]));
 }
 function tripPassengerList(h){
  const details=document.createElement('details');details.className='pasajeros-salida';details.id='pasajeros-salida-'+h.id;
@@ -456,8 +508,8 @@ if(session)load();else security();
 
 setInterval(()=>{if(session&&data&&!busy&&!document.hidden)void load();},20000);
 
-$('navegar-salidas').onclick=()=>{abrirVista('viajes');$('lista-viajes').open=true;};
-$('publicar-ver-salidas').onclick=()=>{abrirVista('viajes');$('lista-viajes').open=true;$('lista-proximos').open=true;};
+$('navegar-salidas').onclick=()=>{cambiarFiltroViajes('proximos');abrirVista('viajes');};
+$('publicar-ver-salidas').onclick=()=>{cambiarFiltroViajes('proximos');abrirVista('viajes');};
 $('navegar-reservas').onclick=()=>{abrirVista('reservas');$('lista-reservaciones').open=true;};
 
 function abrirVista(vista){for(const id of ['publicar','viajes','reservas'])$('vista-'+id).hidden=id!==vista;const el=$('vista-'+vista);el.scrollIntoView?.({behavior:'smooth',block:'start'});}
@@ -474,7 +526,7 @@ function renderJornada(){
  const h=proximas[0],key=JSON.stringify(h||null);const box=$('jornada-proxima-contenido');
  if(key!==proximaClave){proximaClave=key;box.replaceChildren();
   if(!h){box.append(p('Aún no tienes salidas publicadas.'));}
-  else{const date=p((grupoViaje(h)==='hoy'?'Hoy':fechaVisible(h.fecha))+' · Hora de '+h.origen),time=p(horaVisible(h.hora_salida));time.className='proxima-hora';const route=p(h.origen+' → '+h.destino);route.className='proxima-ruta';const cupos=p(h.cupos_ocupados+' lugares reservados · '+Math.max(0,h.cupos_totales-h.cupos_ocupados)+' disponibles');cupos.className='proxima-cupos';box.append(date,time,route,p('Encuentro: '+(h.punto_encuentro||'Consulta el punto de encuentro de tu salida.')),cupos);const list=tripPassengerList(h);list.id='proxima-pasajeros-'+h.id;list.children[0].textContent='Ver mis pasajeros';box.append(list);const button=document.createElement('button');button.textContent='Ajustar lugares disponibles';button.onclick=()=>{abrirVista('viajes');$('lista-viajes').open=true;$('lista-proximos').open=true;};box.append(button);}
+  else{const date=p((grupoViaje(h)==='hoy'?'Hoy':fechaVisible(h.fecha))+' · Hora de '+h.origen),time=p(horaVisible(h.hora_salida));time.className='proxima-hora';const route=p(h.origen+' → '+h.destino);route.className='proxima-ruta';const cupos=p(h.cupos_ocupados+' lugares reservados · '+Math.max(0,h.cupos_totales-h.cupos_ocupados)+' disponibles');cupos.className='proxima-cupos';box.append(date,time,route,p('Encuentro: '+(h.punto_encuentro||'Consulta el punto de encuentro de tu salida.')),cupos);const list=tripPassengerList(h);list.id='proxima-pasajeros-'+h.id;list.children[0].textContent='Ver mis pasajeros';box.append(list);const button=document.createElement('button');button.textContent='Ajustar lugares disponibles';button.onclick=()=>{cambiarFiltroViajes('proximos');abrirVista('viajes');const tarjeta=$('viaje-'+h.id);if(tarjeta){tarjeta.open=true;const opciones=$('administrar-viaje-'+h.id);if(opciones)opciones.open=true;tarjeta.scrollIntoView?.({behavior:'smooth',block:'nearest'});}};box.append(button);}
  }
  const ids=new Set(data.reservaciones.filter(r=>r.estado==='confirmada').map(r=>String(r.id)));
  if(reservasVistas){const nuevas=confirmadas.filter(r=>!reservasVistas.has(String(r.id)));if(nuevas.length){const r=nuevas[0],trip=viajes.find(h=>h.id===r.horario_id);$('jornada-nueva-texto').textContent=r.nombre_pasajero+' · '+r.asientos+' lugar(es) · '+(trip?fechaVisible(trip.fecha)+' · '+horaVisible(trip.hora_salida):'Consulta tu salida');$('jornada-nueva').hidden=false;}}
