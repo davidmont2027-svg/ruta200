@@ -2,6 +2,7 @@ const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATES=['CREATED','IN_PROGRESS','SUCCEEDED','FAILED','EXPIRED'];
 const FEEDBACK=new Set(['FACE_NOT_VISIBLE','FACE_OBSTRUCTION_DETECTED','LOW_VIDEO_QUALITY_DETECTED','FACE_NOT_ALIGNED','EYES_CLOSED_DETECTED','LOW_LIGHTING_DETECTED','HIGH_LIGHTING_DETECTED']);
 const ORIGIN='https://davidmont2027-svg.github.io';
+const ORIGINS=new Set([ORIGIN,'https://reservaruta200.com']);
 export const CONSENT='r200-presencia-v1';
 
 async function smallJson(req){
@@ -18,9 +19,9 @@ export function makeHandler({getUser,rpc,lambda,ready=()=>true}){
  return async req=>{
   const origin=req.headers.get('origin');
   const headers={'content-type':'application/json; charset=utf-8','cache-control':'no-store','vary':'Origin'};
-  if(origin===ORIGIN)Object.assign(headers,{'access-control-allow-origin':ORIGIN,'access-control-allow-headers':'authorization, apikey, content-type','access-control-allow-methods':'POST, OPTIONS'});
+  if(ORIGINS.has(origin))Object.assign(headers,{'access-control-allow-origin':origin,'access-control-allow-headers':'authorization, apikey, content-type','access-control-allow-methods':'POST, OPTIONS'});
   const reply=(status,body)=>new Response(JSON.stringify(body),{status,headers});
-  if(origin&&origin!==ORIGIN)return reply(403,{error:'Origen no permitido.'});
+  if(origin&&!ORIGINS.has(origin))return reply(403,{error:'Origen no permitido.'});
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(req.method!=='POST')return reply(405,{error:'Método no permitido.'});
   const token=req.headers.get('authorization')?.match(/^Bearer ([^\s]+)$/i)?.[1];
