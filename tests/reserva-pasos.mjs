@@ -13,5 +13,4 @@ get('wizard-next').onclick();get('continuar').disabled=true;get('wizard-next').o
 get('continuar').disabled=false;get('wizard-next').onclick();get('nombre').value='';get('wizard-next').onclick();assert.equal(panels[3].hidden,false);assert.match(get('wizard-error').textContent,/nombre/);
 get('nombre').value='Pasajero de prueba';get('wizard-next').onclick();assert.equal(panels[4].hidden,false);assert.equal(get('wizard-next').hidden,true);
 get('wizard-back').onclick();assert.equal(panels[3].hidden,false);
-get('ruta').value='vuelta';get('ruta').change();assert.match(get('booking-map').children[0].title,/Mezcales a Tepic/);
-console.log('Pasos verificados: mapa por sentido, cupos pendientes bloqueados, nombre requerido, confirmación al final y regreso.');
+console.log('Pasos verificados: cupos pendientes bloqueados, nombre requerido, confirmación al final y regreso.');

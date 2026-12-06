@@ -11,13 +11,6 @@ function show(){
  $('wizard-back').hidden=step===0;$('wizard-next').hidden=step===4;
  $('wizard-error').textContent='';
 }
-function map(){
- const origin=$('ruta').value==='ida'?'Tepic':'Mezcales',destination=origin==='Tepic'?'Mezcales':'Tepic';
- const from=encodeURIComponent(origin+', Nayarit, México'),to=encodeURIComponent(destination+', Nayarit, México');
- const frame=document.createElement('iframe');frame.title='Mapa de '+origin+' a '+destination;frame.src='https://maps.google.com/maps?saddr='+from+'&daddr='+to+'&output=embed';frame.loading='lazy';
- const link=document.createElement('a');link.textContent='Abrir recorrido en Google Maps ↗';link.href='https://www.google.com/maps/dir/?api=1&origin='+from+'&destination='+to+'&travelmode=driving';link.target='_blank';link.rel='noopener';
- $('booking-map').replaceChildren(frame,link);
-}
 $('wizard-back').onclick=()=>{if(step>0){step--;show();}};
 $('wizard-next').onclick=()=>{
  let error='';
@@ -27,5 +20,4 @@ $('wizard-next').onclick=()=>{
  if(error){$('wizard-error').textContent=error;return;}
  if(step<4){step++;show();$('wizard-header').scrollIntoView({behavior:'smooth',block:'start'});}
 };
-$('ruta').addEventListener('change',map);
-show();map();
+show();

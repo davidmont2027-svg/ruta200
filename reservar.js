@@ -1,9 +1,13 @@
 import {setupDriverNotifications} from './avisos.js?v=20261129-llegada';
 import {passengerSession,samePhone,logoutPassenger} from './pasajero-auth.js';
 import {presenceRequest} from './presencia-api.js';
-import {rpc,today,token,readLocal,saveLocal,saveTicket,ticketLink,message} from './r200.js?v=20261118-boleto2';
+import {rpc,today,token,readLocal,saveLocal,saveTicket,ticketLink,message as baseMessage} from './r200.js?v=20261118-boleto2';
 import {fotosVehiculos} from './vehiculos.js';
 const $=id=>document.getElementById(id);
+function message(el,text,error=false){
+ baseMessage(el,text,error);
+ el.style.color=error?'#8b2b23':'#28382b';
+}
 const route=$('ruta'),date=$('fecha'),departure=$('salida'),seats=$('asientos'),button=$('continuar'),status=$('estado-reserva');
 const selection=new URLSearchParams(location.search);
 let preferredHour=/^\d{2}:\d{2}(?::\d{2})?$/.test(selection.get('hora')||'') ? selection.get('hora') : '';
@@ -17,11 +21,12 @@ function renderAvailableDepartures(groups){
   const available=items.reduce((total,trip)=>total+Math.max(0,Number(trip.disponibles)||0),0);
   if(!available)continue;
   const row=document.createElement('li');
-  row.textContent=hour.slice(0,5)+' · '+available+(available===1?' lugar disponible':' lugares disponibles');
+  const [hours,minutes]=hour.split(':');const number=Number(hours);
+  row.textContent=(number%12||12)+':'+minutes+(number<12?' a. m.':' p. m.')+' · '+available+(available===1?' lugar disponible':' lugares disponibles');
   previewList.append(row);
  }
  previewList.hidden=!previewList.children.length;
- message(previewStatus,previewList.hidden?'No hay salidas con lugares disponibles para esta fecha y recorrido. Prueba otra fecha.':'Hora local de '+origin()+'. Los lugares se confirman al reservar.');
+ message(previewStatus,previewList.hidden?'No hay salidas con lugares disponibles para esta fecha y recorrido. Prueba otra fecha.':'');
 }
 const passengerNotices=document.getElementById('activar-avisos')&&setupDriverNotifications({
  passenger:true,
