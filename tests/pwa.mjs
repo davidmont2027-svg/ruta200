@@ -16,13 +16,17 @@ for(const file of ['index.html','admin.html','acceso.html','reservar.html','bole
  const html=await read(file);assert.ok(html.includes('rel="manifest"'));assert.ok(html.includes('src="pwa.js?'));
 }
 const script=await read('pwa.js');
-async function ui({standalone=false,online=true,registrationFails=false,boxPresent=true}={}){
+async function ui({standalone=false,online=true,registrationFails=false,boxPresent=true,storage=new Map(),relatedApps,dismissible=false}={}){
  const handlers={},buttonHandlers={};const button={textContent:'Cómo instalar RUTA 200',disabled:false,addEventListener:(n,fn)=>buttonHandlers[n]=fn};
- const help={open:false},status={textContent:''},box={hidden:false,querySelector:s=>s==='details'?help:s==='[data-install-button]'?button:status};
+ const help={open:false},status={textContent:''};
+ const dismiss={addEventListener:(n,fn)=>buttonHandlers.dismiss=fn};
+ const selector={'details':help,'[data-install-button]':button,'[data-install-status]':status,'[data-install-dismiss]':dismissible?dismiss:null};
+ const box={hidden:false,querySelector:s=>selector[s]??null};
  let banner,registration;
- const win={matchMedia:()=>({matches:standalone,addEventListener(){}}),addEventListener:(n,fn)=>handlers[n]=fn,isSecureContext:true};
+ const win={localStorage:{getItem:key=>storage.get(key),setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)},matchMedia:()=>({matches:standalone,addEventListener(){}}),addEventListener:(n,fn)=>handlers[n]=fn,isSecureContext:true};
  const navigator={onLine:online,serviceWorker:{register:async(url,options)=>{registration={url:String(url),options};if(registrationFails)throw Error('blocked');}}};
- const doc={querySelector:()=>boxPresent?box:null,createElement:()=>({}),body:{prepend:e=>banner=e}};
+ if(relatedApps)navigator.getInstalledRelatedApps=async()=>relatedApps;
+ const doc={querySelector:s=>s==='[data-app-install]'&&boxPresent?box:null,createElement:()=>({}),body:{prepend:e=>banner=e}};
  const context=vm.createContext({window:win,navigator,document:doc,URL});
  const mod=new vm.SourceTextModule(script,{context,initializeImportMeta:meta=>meta.url='https://example.test/ruta200/pwa.js'});
  await mod.link(()=>{});await mod.evaluate();
@@ -34,6 +38,17 @@ u.handlers.beforeinstallprompt({preventDefault(){prevented=true;},prompt:async()
 assert.ok(prevented);await u.buttonHandlers.click();assert.equal(prompted,1);assert.equal(u.button.disabled,false);assert.match(u.status.textContent,/solicitada/);
 await u.buttonHandlers.click();assert.equal(prompted,1,'install event must only be used once');u.handlers.appinstalled();assert.equal(u.box.hidden,true);
 u=await ui({standalone:true});assert.equal(u.box.hidden,true);
+const installedStorage=new Map();
+u=await ui({storage:installedStorage});u.handlers.appinstalled();
+u=await ui({storage:installedStorage});assert.equal(u.box.hidden,true,'browser remembers installation after navigation');
+u.handlers.beforeinstallprompt({preventDefault(){}});
+assert.equal(u.box.hidden,false,'a fresh prompt clears a stale installation flag');
+u=await ui({relatedApps:[{platform:'webapp',url:'https://example.test/ruta200/manifest.webmanifest'}]});
+assert.equal(u.box.hidden,true,'recognizes an existing installation from the browser');
+const dismissedStorage=new Map();
+u=await ui({storage:dismissedStorage,dismissible:true});u.buttonHandlers.dismiss();
+u=await ui({storage:dismissedStorage,dismissible:true});assert.equal(u.box.hidden,true);
+u=await ui({storage:dismissedStorage});assert.equal(u.box.hidden,false,'manual dismissal stays scoped to the customer panel');
 u=await ui({online:false});assert.equal(u.banner.hidden,false);u.navigator.onLine=true;u.handlers.online();assert.equal(u.banner.hidden,true);
 await u.handlers.load();await new Promise(resolve=>setTimeout(resolve,0));assert.equal(u.registration().url,'https://example.test/ruta200/sw.js');assert.equal(u.registration().options.scope,'./');
 u=await ui({registrationFails:true});await u.handlers.load();await new Promise(resolve=>setTimeout(resolve,0));assert.match(u.status.textContent,/no pudo prepararse/);

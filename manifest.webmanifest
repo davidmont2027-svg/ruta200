@@ -14,6 +14,9 @@
     {"src": "icons/ruta200-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
     {"src": "icons/ruta200-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
+  "related_applications": [
+    {"platform": "webapp", "url": "https://davidmont2027-svg.github.io/ruta200/manifest.webmanifest"}
+  ],
   "shortcuts": [
     {"name": "Reservar mi viaje", "short_name": "Reservar", "url": "acceso.html"},
     {"name": "Panel de conductores", "short_name": "Conductores", "url": "admin.html"}
