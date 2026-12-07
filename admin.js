@@ -1,6 +1,6 @@
 import {setupPaquetes} from './paquetes-panel.js';
 import {setupOperatorPasskeys} from './operator-passkeys.js?v=20261119-compacta1';
-import {setupDriverNotifications} from './avisos.js?v=20261129-llegada';
+import {setupDriverNotifications} from './avisos.js?v=20261207-timbre';
 import {createCaptcha} from './captcha.js?v=20261119-wait1';
 import {API,KEY,rpc,today,message as baseMessage} from './r200.js';
 import {fotosVehiculos} from './vehiculos.js';

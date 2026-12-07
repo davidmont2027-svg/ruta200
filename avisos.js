@@ -8,11 +8,21 @@ export function setupDriverNotifications({getToken,onReservation=()=>{},passenge
 
  function ding(){
   if(!soundOn||!audio||audio.state!=='running')return;
-  try{for(const [offset,frequency] of Array.from({length:8},(_,i)=>[i*.38,i%2?1174:880])){
-   const oscillator=audio.createOscillator(),gain=audio.createGain(),at=audio.currentTime+offset;
-   oscillator.type='triangle';oscillator.frequency.value=frequency;gain.gain.setValueAtTime(.001,at);gain.gain.exponentialRampToValueAtTime(.75,at+.035);gain.gain.exponentialRampToValueAtTime(.001,at+.30);
-   oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(at);oscillator.stop(at+.32);
-  }}catch{soundOn=false;say('Vuelve a pulsar Activar y probar sonido.');}
+  try{
+   const start=audio.currentTime;
+   const notes=[880,1174,880,1174,880,1174];
+   for(const [index,frequency] of notes.entries()){
+    const at=start+index*.34;
+    const oscillator=audio.createOscillator(),gain=audio.createGain();
+    oscillator.type='triangle';oscillator.frequency.value=frequency;
+    gain.gain.setValueAtTime(.001,at);
+    gain.gain.exponentialRampToValueAtTime(.95,at+.025);
+    gain.gain.setValueAtTime(.95,at+.19);
+    gain.gain.exponentialRampToValueAtTime(.001,at+.28);
+    oscillator.connect(gain);gain.connect(audio.destination);
+    oscillator.start(at);oscillator.stop(at+.30);
+   }
+  }catch{soundOn=false;say('Vuelve a pulsar Probar timbre.');}
  }
  async function enableSound(){
   try{const Constructor=window.AudioContext||window.webkitAudioContext;if(!Constructor)return;audio=audio||new Constructor();await audio.resume();soundOn=audio.state==='running';}catch{soundOn=false;}
@@ -22,7 +32,7 @@ export function setupDriverNotifications({getToken,onReservation=()=>{},passenge
  if(sound)sound.onclick=async()=>{
   try{const Constructor=window.AudioContext||window.webkitAudioContext;if(!Constructor)throw Error('Este navegador no admite la prueba de sonido.');
    audio=audio||new Constructor();await audio.resume();soundOn=audio.state==='running';if(!soundOn)throw Error('No se pudo activar el sonido. Revisa el volumen y vuelve a intentarlo.');
-   ding();say('Timbre fuerte de 3 segundos activado mientras el panel esté abierto y visible. Revisa el volumen del teléfono.');
+   ding();say('Timbre fuerte de 2 segundos activado mientras el panel esté abierto y visible. Revisa el volumen del teléfono.');
   }catch(e){say(e.message);}
  };
  async function request(body){

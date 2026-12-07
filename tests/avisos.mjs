@@ -34,20 +34,20 @@ const scope='https://example.test/ruta200/';
 const sw=vm.createContext({URL,Response,fetch,self:{registration:{scope,showNotification:async(t,o)=>shown.push({t,o})},skipWaiting:async()=>{},addEventListener:(n,fn)=>handlers[n]=fn,clients:{claim:async()=>{},matchAll:async()=>[{url:scope+'admin.html',postMessage:d=>posted.push(d),focus:async()=>{focused=true;},navigate:async u=>navigated=u}],openWindow:async u=>opened.push(u)}}});
 vm.runInContext(await fs.readFile(new URL('../sw.js',import.meta.url),'utf8'),sw);
 let pending;handlers.push({data:{json:()=>({title:'Nueva reserva',body:'Abre tu panel',tag:'event-test-only',url:'https://evil.invalid'})},waitUntil:p=>pending=p});await pending;
-assert.equal(shown.length,1);assert.equal(shown[0].o.data.url,scope+'admin.html#reservas-panel');assert.equal(posted[0].type,'r200-nueva-reserva');
-handlers.notificationclick({notification:{close:()=>closed=true},waitUntil:p=>pending=p});await pending;assert.ok(closed&&focused);assert.equal(navigated,scope+'admin.html#reservas-panel');assert.equal(opened.length,0);
+assert.equal(shown.length,1);assert.equal(shown[0].o.data.page,'panel');assert.equal(posted[0].type,'r200-nueva-reserva');
+handlers.notificationclick({notification:{data:shown[0].o.data,close:()=>closed=true},waitUntil:p=>pending=p});await pending;assert.ok(closed&&focused);assert.equal(navigated,scope+'admin.html#reservas-panel');assert.equal(opened.length,0);
 console.log('Avisos: permiso, suscripción, prueba, cuenta ajena, denegación, error, logout y actualización del panel verificados.');
 console.log('Worker push: notificación visible, actualización del panel y apertura segura de la reserva verificados.');
 
 c=await client();c.controller.updateReservations([{id:1,estado:'confirmada'}]);assert.equal(c.tones(),0);
-await c.get('activar-sonido').onclick();assert.equal(c.tones(),8);assert.ok(Math.max(...c.stops)>2.9&&Math.max(...c.stops)<3.1);assert.equal(Math.max(...c.peaks),.75);
-c.controller.updateReservations([{id:1,estado:'confirmada'},{id:2,estado:'confirmada'}]);assert.equal(c.tones(),16);
-c.controller.updateReservations([{id:1,estado:'confirmada'},{id:2,estado:'confirmada'}]);assert.equal(c.tones(),16,'same reservation must not ring twice');
-c.controller.updateReservations([{id:3,estado:'cancelada'}]);assert.equal(c.tones(),16);
-await c.controller.stop();c.controller.updateReservations([{id:4,estado:'confirmada'}]);assert.equal(c.tones(),16,'no sound after logout or maintenance');
+await c.get('activar-sonido').onclick();assert.equal(c.tones(),6);assert.ok(Math.abs(Math.max(...c.stops)-2)<.001);assert.equal(Math.max(...c.peaks),.95);
+c.controller.updateReservations([{id:1,estado:'confirmada'},{id:2,estado:'confirmada'}]);assert.equal(c.tones(),12);
+c.controller.updateReservations([{id:1,estado:'confirmada'},{id:2,estado:'confirmada'}]);assert.equal(c.tones(),12,'same reservation must not ring twice');
+c.controller.updateReservations([{id:3,estado:'cancelada'}]);assert.equal(c.tones(),12);
+await c.controller.stop();c.controller.updateReservations([{id:4,estado:'confirmada'}]);assert.equal(c.tones(),12,'no sound after logout or maintenance');
 console.log('Sonido: activación por toque, nuevas reservas, sin repeticiones, cancelación y cierre verificados.');
 
 c=await client({existing:true});await c.controller.start();assert.equal(c.subscribes(),0);assert.equal(c.get('activar-avisos').hidden,true);
-c.controller.updateReservations([]);c.events['document-pointerdown']();await Promise.resolve();c.controller.updateReservations([{id:9,estado:'confirmada'}]);assert.equal(c.tones(),8,'normal app interaction enables reservation sound without activation button');
+c.controller.updateReservations([]);c.events['document-pointerdown']();await Promise.resolve();c.controller.updateReservations([{id:9,estado:'confirmada'}]);assert.equal(c.tones(),6,'normal app interaction enables reservation sound without activation button');
 c=await client({permission:'default'});await c.controller.start();assert.equal(c.requests.length,0);assert.equal(c.get('activar-avisos').hidden,false);
 console.log('Automático: recupera suscripción, oculta activación, sonido por toque normal y respeta permiso pendiente.');
