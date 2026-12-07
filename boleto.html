@@ -15,7 +15,9 @@ header{text-align:center;padding:26px 12px;background:linear-gradient(120deg,#07
 .sub{letter-spacing:3px;font-size:13px}
 .confirm{text-align:center;background:linear-gradient(90deg,#09549b,#087ac3);padding:17px;font-size:23px;font-weight:bold}
 section{padding:18px;margin:12px;border:1px solid #59758e;border-radius:17px}
-.gold{color:#ffd36b}
+.ticket section small,.ticket .car .gold,.ticket .note{color:#24392c}
+.ticket .note .gold,.ticket .note a{color:#254d36}
+.ticket .note a{font-weight:700}
 .folio{background:linear-gradient(#ffe07d,#e9aa27);color:#161616;font-size:29px;font-weight:bold;text-align:center;border-radius:12px;padding:12px;margin:12px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 small{color:#b9cee2;display:block;margin-bottom:6px}
@@ -72,7 +74,7 @@ button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:bold;
 <section class="note">
 <b class="gold">ℹ️ Información importante</b>
 <p id="limite"></p><p id="estado-boleto" role="status" aria-live="polite"></p>
-<p>Tres ausencias sin cancelar suspenden tu número. La reactivación requiere contactar a atención al cliente. <a style="color:#ffd36b" href="https://wa.me/523348455057">Contactar a RUTA 200</a></p>
+<p>Tres ausencias sin cancelar suspenden tu número. La reactivación requiere contactar a atención al cliente. <a href="https://wa.me/523348455057">Contactar a RUTA 200</a></p>
 </section>
 
 <section id="resena-viaje" hidden>
@@ -94,7 +96,7 @@ button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:bold;
 </div>
 </div>
 
-<script type="module" src="boleto.js?v=20261124-cierre-viaje"></script>
+<script type="module" src="boleto.js?v=20261207-contraste"></script>
 <script type="module" src="pwa.js?v=20261206-instalacion"></script></body>
 </html>
 
