@@ -45,6 +45,7 @@ Deno.serve(async req=>{
    const event=await rpc('r200_push_llegada',params);
    if(!event)return json({error:'Evento no disponible'},403);
    const messages={
+    salida_cancelada:{title:'Salida cancelada · RUTA 200',body:'El conductor canceló tu salida. Abre Mis boletos para consultar tu reservación.',page:'tickets'},
     cliente:{title:'Califica a tu conductor',body:'Abre Mis boletos para dejar tu reseña de Ruta 200.',page:'tickets'},
     conductor:{title:'Califica a tu pasajero',body:'Abre tu panel para valorar el viaje.',page:'panel'},
     admin:{title:'Hora estimada de llegada · RUTA 200',body:'Abre el panel para revisar el viaje.',page:'panel'}
