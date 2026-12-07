@@ -32,6 +32,27 @@ const passengerNotices=document.getElementById('activar-avisos')&&setupDriverNot
  passenger:true,
  getToken:async()=> (await passengerSession())?.access_token
 });
+async function cargarNombresRecientes(session,phone){
+ const row=$('nombres-recientes-fila'),select=$('nombres-recientes');
+ row.hidden=true;
+ try{
+  const nombres=await rpc('r200_nombres_recientes',{},session.access_token);
+  if(!accessReady||$('telefono').value!==phone||!Array.isArray(nombres)||!nombres.length)return;
+  while(select.options.length>1)select.remove(1);
+  for(const nombre of nombres){
+   const option=document.createElement('option');
+   option.value=nombre;option.textContent=nombre;
+   select.append(option);
+  }
+  row.hidden=false;
+ }catch{}
+}
+$('nombres-recientes').onchange=event=>{
+ if(!event.target.value)return;
+ $('nombre').value=event.target.value;
+ $('nombre').setCustomValidity('');
+ updateSummary();
+};
 async function checkAccess(){
  if(busy)return;busy=true;accessReady=false;button.disabled=true;$('contenido').classList.add('hidden');
  $('reintentar-acceso').hidden=true;$('reintentar-acceso').disabled=true;message($('estado-acceso'),'Comprobando tu acceso…');
@@ -46,6 +67,7 @@ async function checkAccess(){
   $('estado-acceso').hidden=true;$('reintentar-acceso').hidden=true;
   $('permiso-avisos-reserva').hidden=!(navigator.serviceWorker&&window.PushManager&&window.Notification?.permission==='default');
   void passengerNotices?.start();
+  void cargarNombresRecientes(session,phone);
  }catch(e){$('estado-acceso').hidden=false;$('reintentar-acceso').hidden=false;message($('estado-acceso'),e.message,true);}
  finally{busy=false;$('reintentar-acceso').disabled=false;}
  if(accessReady)await load();
