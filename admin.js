@@ -35,11 +35,25 @@ async function diagnosticoHuella(detalle){
 }
 function enviarDiagnosticoGuardado(){try{const raw=sessionStorage.getItem('r200-huella-diagnostico');if(raw)void diagnosticoHuella(JSON.parse(raw));}catch{}}
 function p(text){const e=document.createElement('p');e.textContent=text;return e;}
+async function cargarConteoBoletos(){
+ const box=$('conteo-boletos'),usuario=session?.user?.id;
+ box.textContent='Consultando boletos…';
+ try{
+  const totales=await call('r200_conteo_boletos');
+  if(!session||session.user?.id!==usuario)return;
+  box.replaceChildren(...totales.map(total=>p(total.nombre+' · Semana: '+total.semana+' · Mes: '+total.mes+' · Año: '+total.anio)));
+  if(!totales.length)box.textContent='No hay conductores para mostrar.';
+ }catch{
+  if(session&&session.user?.id===usuario)box.textContent='No se pudo consultar el conteo. Intenta de nuevo.';
+ }
+}
+$('estadisticas-boletos').ontoggle=()=>{if($('estadisticas-boletos').open)void cargarConteoBoletos();};
+$('actualizar-conteo').onclick=cargarConteoBoletos;
 function action(label,fn){const e=document.createElement('button');e.className='small';e.textContent=label;e.onclick=()=>mutate(fn);return e;}
 function showMaintenance(error){
  if(!error?.message?.startsWith('Aplicación en mantenimiento'))return false;
  void avisos.stop();data=null;paquetes.reset();$('panel').hidden=true;$('login-panel').hidden=true;$('mantenimiento-panel').hidden=false;
- for(const id of ['horarios-proximos','horarios-pasados','horarios-cancelados','jornada-proxima-contenido','reservaciones','pasajeros','flota','conductor'])$(id).replaceChildren();
+ for(const id of ['horarios-proximos','horarios-pasados','horarios-cancelados','jornada-proxima-contenido','conteo-boletos','reservaciones','pasajeros','flota','conductor'])$(id).replaceChildren();
  message($('status'),'');return true;
 }
 async function mutate(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn();await load(true);}catch(e){if(!showMaintenance(e))message($('status'),e.message,true);}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}}

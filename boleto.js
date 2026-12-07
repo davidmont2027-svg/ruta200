@@ -7,8 +7,8 @@ function message(el,text,error=false){
 }
 function render(t){
  ticket=t;$('encuentro-boleto').hidden=!t.punto_encuentro;$('encuentro-boleto').textContent=t.punto_encuentro?'Punto de encuentro: '+t.punto_encuentro:'';const foto=fotosVehiculos[t.vehiculo_id];const img=$('foto-carro');img.hidden=!foto;if(foto){img.src=foto.src;img.alt=foto.alt;}$('conductor-boleto').textContent='Conductor: '+(t.conductor||'Por confirmar');
- for(const [id,value] of Object.entries({folio:'R200-'+t.folio.toUpperCase(),fecha:t.fecha,hora:t.hora+' (hora de '+t.origen+')',origen:t.origen,destino:t.destino,asientos:t.asientos+' lugar(es)',pasajero:t.pasajero,telefono:t.telefono,vehiculo:t.vehiculo,total:'$'+t.total+' MXN'}))$(id).textContent=value;
- $('folio').style.fontSize='15px';$('folio').style.overflowWrap='anywhere';
+ for(const [id,value] of Object.entries({folio:t.folio_corto||'R200-'+t.folio.toUpperCase(),fecha:t.fecha,hora:t.hora+' (hora de '+t.origen+')',origen:t.origen,destino:t.destino,asientos:t.asientos+' lugar(es)',pasajero:t.pasajero,telefono:t.telefono,vehiculo:t.vehiculo,total:'$'+t.total+' MXN'}))$(id).textContent=value;
+ $('folio').style.fontSize=t.folio_corto?'':'15px';$('folio').style.overflowWrap='anywhere';
  $('confirmacion').textContent=t.estado==='confirmada'?'🎟️ RESERVACIÓN CONFIRMADA':t.estado==='cancelada'?(t.viaje_cancelado?'VIAJE CANCELADO':'RESERVACIÓN CANCELADA'):'AUSENCIA REGISTRADA';
  $('detalle-estado').textContent=t.estado==='cancelada'?(t.viaje_cancelado?'El conductor canceló este viaje.':t.cancelada_por_conductor?'El conductor canceló tu reservación.':'Reservación cancelada.')+(t.motivo_cancelacion?' Motivo: '+t.motivo_cancelacion:''):'Estado verificado en RUTA 200 · Pago al abordar';
  $('cancelar').hidden=t.estado!=='confirmada';$('cancelar').disabled=Date.now()>new Date(t.cancelable_hasta).getTime();
@@ -69,7 +69,7 @@ $('descargar-boleto').onclick=()=>{
   if(hasPhoto){const width=photoHeight*photo.naturalWidth/photo.naturalHeight;ctx.drawImage(photo,(840-width)/2,y+8,width,photoHeight);}
   const link=document.createElement('a');
   link.href=canvas.toDataURL('image/png');
-  link.download='Boleto-RUTA200-'+ticket.folio.replace(/[^a-z0-9-]/gi,'')+'.png';
+  link.download='Boleto-RUTA200-'+(ticket.folio_corto||ticket.folio).replace(/[^a-z0-9-]/gi,'')+'.png';
   link.click();
   message($('estado-descarga'),'Revisa las descargas de tu celular.');
  }catch{
