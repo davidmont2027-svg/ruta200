@@ -44,6 +44,7 @@ async function checkAccess(){
   if(!/^\d{10}$/.test(phone)){location.replace('index.html');return;}
   $('telefono').value=phone;accessReady=true;$('contenido').classList.remove('hidden');
   $('estado-acceso').hidden=true;$('reintentar-acceso').hidden=true;
+  $('permiso-avisos-reserva').hidden=!(navigator.serviceWorker&&window.PushManager&&window.Notification?.permission==='default');
   void passengerNotices?.start();
  }catch(e){$('estado-acceso').hidden=false;$('reintentar-acceso').hidden=false;message($('estado-acceso'),e.message,true);}
  finally{busy=false;$('reintentar-acceso').disabled=false;}
@@ -120,6 +121,7 @@ date.onchange=()=>{preferredHour='';return load();};
 route.onchange=date.onchange;
 seats.onchange=options;
 $('actualizar').onclick=load;
+let avisoSolicitadoAlReservar=false;
 function bookingMessage(text,error=false){message(status,text,error);message($('estado-confirmacion'),text,error);}
 button.onclick=async()=>{
  if(busy||loading||!accessReady)return;
@@ -133,6 +135,20 @@ button.onclick=async()=>{
  if(!Number.isInteger(amount)||amount<1||amount>4){bookingMessage('Elige entre 1 y 4 asientos.',true);return;}
  if(!candidates.length){await load();bookingMessage('La disponibilidad cambió. Revisa el horario y los asientos y vuelve a confirmar.',true);return;}
  let session;busy=true;button.disabled=true;button.textContent='COMPROBANDO ACCESO…';bookingMessage('Comprobando tu sesión para confirmar…');
+ const activarAvisos=$('activar-avisos');
+ const puedeSolicitarAvisos=passengerNotices&&!avisoSolicitadoAlReservar&&
+  window.Notification?.permission==='default'&&!activarAvisos.disabled;
+ if(puedeSolicitarAvisos){
+  avisoSolicitadoAlReservar=true;
+  let avisosTimeout;
+  try{
+   await Promise.race([
+    activarAvisos.onclick(),
+    new Promise(resolve=>{avisosTimeout=setTimeout(resolve,5000);})
+   ]);
+  }finally{clearTimeout(avisosTimeout);}
+  $('permiso-avisos-reserva').hidden=true;
+ }
  try{session=await passengerSession();}catch(e){busy=false;button.disabled=!departure.value;button.textContent='Confirmar mi reservación →';bookingMessage(e.message,true);return;}
  if(!session||!samePhone(session,phone.value)){busy=false;location.replace('index.html');return;}
  const signature=JSON.stringify([name.value.trim(),phone.value.trim(),date.value,origin(),departure.value,amount]);
