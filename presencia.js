@@ -52,8 +52,17 @@ $('enviar').onclick=()=>run(async()=>{
  try{await sendCode($('telefono').value,await captcha.token());nextSend=Date.now()+60000;$('codigo-panel').hidden=false;say('Código enviado. Escríbelo abajo.');}
  finally{captcha.reset().catch(()=>{});}
 });
+let notificationsRequested=false;
+function requestTripNotifications(){
+ const notifications=window.Notification;
+ if(!production||notificationsRequested||notifications?.permission!=='default'||!navigator.serviceWorker||!window.PushManager)return;
+ notificationsRequested=true;
+ try{void Promise.resolve(notifications.requestPermission()).catch(()=>{});}catch{}
+}
 $('confirmar').onclick=()=>run(async()=>{
- const session=await verifyCode($('telefono').value,$('codigo').value.trim());
+ const code=$('codigo').value.trim();
+ if(/^\d{6}$/.test(code))requestTripNotifications();
+ const session=await verifyCode($('telefono').value,code);
  phone=session.phone;$('codigo').value='';await enterSelfie();
 });
 async function checkResult(){

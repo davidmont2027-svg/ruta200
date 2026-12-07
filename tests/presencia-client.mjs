@@ -27,10 +27,10 @@ reply={ok:true,json:async()=>({IdentityId:'test',Credentials:{Expiration:0}})};a
 
 const uiSource=await readFile(new URL('../presencia.js',import.meta.url),'utf8');
 async function ui(initialVerified=false,production=false){
- const elements=new Map(),stored=new Map(),requests=[],redirects=[];
+ const elements=new Map(),stored=new Map(),requests=[],redirects=[],notificationCalls=[];
  const el=id=>{if(!elements.has(id))elements.set(id,{hidden:false,disabled:false,value:'',checked:false,textContent:'',style:{},setAttribute(){},removeAttribute(){}});return elements.get(id);};
  let result={verified:false,status:'iniciado'},mount,stopped=0,cameraRemoved=0,resolveStart;
- const sandbox=vm.createContext({console,Date,JSON,Number,Boolean,Error,String,Promise,setTimeout:()=>1,clearTimeout(){},crypto:{randomUUID:()=> 'test-id'},document:{body:{dataset:{entry:production?'production':'test'}},getElementById:el},location:{replace:path=>redirects.push(path)},sessionStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},window:{addEventListener(){}},navigator:{mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){stopped++;}}]})}}});
+ const sandbox=vm.createContext({console,Date,JSON,Number,Boolean,Error,String,Promise,setTimeout:()=>1,clearTimeout(){},crypto:{randomUUID:()=> 'test-id'},document:{body:{dataset:{entry:production?'production':'test'}},getElementById:el},location:{search:'',replace:path=>redirects.push(path)},sessionStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)},window:{addEventListener(){},PushManager:{},Notification:{permission:'default',requestPermission:()=>{notificationCalls.push('permiso');return Promise.resolve('denied');}}},navigator:{serviceWorker:{},mediaDevices:{getUserMedia:async()=>({getTracks:()=>[{stop(){stopped++;}}]})}}});
  const vendor=new vm.SyntheticModule(['mountDetector'],function(){this.setExport('mountDetector',(_el,options)=>{mount=options;return ()=>cameraRemoved++;});},{context:sandbox});await vendor.link(()=>{});await vendor.evaluate();
  const mod=new vm.SourceTextModule(uiSource,{context:sandbox,importModuleDynamically:()=>vendor});
  await mod.link(name=>{
@@ -42,7 +42,7 @@ async function ui(initialVerified=false,production=false){
   }};
   return new vm.SyntheticModule(Object.keys(exports),function(){for(const [k,v] of Object.entries(exports))this.setExport(k,v);},{context:sandbox});
  });await mod.evaluate();
- return {el,requests,stored,redirects,get mount(){return mount;},get stopped(){return stopped;},get removed(){return cameraRemoved;},result:value=>{result=value;},startResult:value=>resolveStart(value)};
+ return {el,requests,stored,redirects,notificationCalls,get mount(){return mount;},get stopped(){return stopped;},get removed(){return cameraRemoved;},result:value=>{result=value;},startResult:value=>resolveStart(value)};
 }
 const ready=await ui(true);assert.equal(ready.el('listo-panel').hidden,false);assert.equal(ready.requests.length,1);
 const screen=await ui();assert.equal(screen.el('listo-panel').hidden,true);
@@ -63,3 +63,11 @@ console.log('Presencia cliente: sesión, errores, credenciales temporales, conse
 const returning=await ui(true,true);assert.deepEqual(returning.redirects,['reservar.html']);
 const pendingPresence=await ui(false,true);assert.equal(pendingPresence.redirects.length,0);assert.equal(pendingPresence.el('selfie-panel').hidden,false);
 console.log('Portada: aprobación del servidor redirige a reservar; sesión telefónica sin presencia permanece en selfie.');
+
+pendingPresence.el('codigo').value='123456';
+await pendingPresence.el('confirmar').onclick();
+assert.equal(pendingPresence.notificationCalls.length,1);
+assert.equal(pendingPresence.el('selfie-panel').hidden,false,'Rechazar avisos permite continuar con la selfie');
+pendingPresence.el('codigo').value='123456';
+await pendingPresence.el('confirmar').onclick();
+assert.equal(pendingPresence.notificationCalls.length,1,'No repetir la solicitud al confirmar de nuevo');
