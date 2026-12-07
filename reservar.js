@@ -74,6 +74,14 @@ function updateSummary(){
  if(loading)$('resumen-hora').textContent='Consultando…';
  else if(!hour)$('resumen-hora').textContent='Sin salida disponible';
  else{const [h,min]=hour.split(':');const n=Number(h);$('resumen-hora').textContent=(n%12||12)+(min==='00'?'':':'+min)+' '+(n<12?'a. m.':'p. m.')+' · '+origin();}
+ const eligible=loading||!hour?[]:trips.filter(trip=>trip.hora===hour&&Number(trip.disponibles)>=Number(seats.value));
+ const points=new Set(eligible.map(trip=>String(trip.punto_encuentro||'').trim()));
+ const point=points.size===1?[...points][0]:'';
+ $('resumen-encuentro-fila').hidden=!eligible.length;
+ $('resumen-encuentro').textContent=point||'Se indica en tu boleto';
+ const available=eligible.reduce((sum,trip)=>sum+Number(trip.disponibles),0);
+ $('resumen-lugares-fila').hidden=!eligible.length;
+ $('resumen-lugares').textContent=String(available);
  $('resumen-nombre').textContent=$('nombre').value.trim()||'Escribe tu nombre';
  $('resumen-asientos').textContent=seats.value+(Number(seats.value)===1?' asiento':' asientos');
 }

@@ -125,3 +125,12 @@ body{background:#f7f5ef;color:#19281f}.operation-header .header-copy{display:non
 .pie-mis-viajes{border-top:1px solid #e5dfcd;padding-top:6px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;font-size:.8rem}
 .cupos-mis-viajes{font-weight:700;color:#4e5337}
 .resumen-mis-viajes>.pasajeros-salida,.resumen-mis-viajes>.administrar-viaje{margin:0 12px 10px}
+
+#jornada-proxima-contenido>.proxima-cupos {
+  width: fit-content;
+  padding: .35rem .7rem;
+  border-radius: .65rem;
+  background: #f2d48e;
+  color: #19281f;
+  font-weight: 700;
+}
