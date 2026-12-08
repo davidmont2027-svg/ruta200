@@ -242,15 +242,15 @@ async function cancelarViaje(h){
   renderReservations();
   renderJornada();
  }
- message($('status'),'Viaje cancelado. '+result.reservas_canceladas+' reservación(es) cancelada(s). Contacta a los pasajeros por llamada o WhatsApp.');
+ message($('status'),'Viaje cancelado. '+result.reservas_canceladas+' reservación(es) cancelada(s). Abre Reservaciones para avisar a los pasajeros por WhatsApp.');
 }
 async function cancelarReserva(id,nombre){
  if(!confirm('¿Cancelar la reservación de '+nombre+'? Sus lugares volverán a estar disponibles.'))return;
  const motivo=motivoCancelacion('Motivo de cancelación (lo verá el pasajero en su boleto):');if(motivo===null)return;
  await call('r200_cancelar_reserva_conductor',{p_reservacion:id,p_motivo:motivo});
- message($('status'),'Reservación cancelada y lugares liberados. Contacta al pasajero por llamada o WhatsApp.');
+ message($('status'),'Reservación cancelada y lugares liberados. Abre Reservaciones para avisar al pasajero por WhatsApp.');
 }
-function contactosPasajero(phone,name='pasajero',trip=null,status=''){
+function contactosPasajero(phone,name='pasajero',trip=null,status='',cancelacion=null){
  const digits=String(phone||'').replace(/\D/g,''),international=digits.length===10?'52'+digits:digits;
  if(!/^52[0-9]{10}$/.test(international))return null;
  const links=document.createElement('div');links.className='contacto-viajero';
@@ -263,6 +263,16 @@ function contactosPasajero(phone,name='pasajero',trip=null,status=''){
    +(trip.punto_encuentro?'\nPunto de encuentro: '+trip.punto_encuentro+'.':'')
    +'\nTen tu boleto a la mano. ¡Buen viaje!';
   options.push(['Enviar recordatorio por WhatsApp',whatsapp+'?text='+encodeURIComponent(text),'contacto-whatsapp.svg']);
+ }
+ if(cancelacion){
+  const aviso=trip?.cancelado_at?'Tu salida fue cancelada.':'Tu reservación fue cancelada.';
+  const detalles=trip
+   ?'\nViaje: '+trip.origen+' → '+trip.destino+'.\nSalida: '+fechaVisible(trip.fecha)+' a las '+horaVisible(trip.hora_salida)+' (hora de '+trip.origen+').'
+   :'';
+  const text='Hola, '+name+'. Te avisamos de parte de Ruta 200. '+aviso+detalles
+   +(cancelacion.folio?'\nFolio: '+cancelacion.folio+'.':'')
+   + '\nSi necesitas ayuda para encontrar otra salida, responde a este mensaje.';
+  options.push(['Avisar cancelación por WhatsApp',whatsapp+'?text='+encodeURIComponent(text),'contacto-whatsapp.svg']);
  }
  for(const [label,href,icon] of options){
   const link=document.createElement('a');link.href=href;link.className=href.startsWith('https://wa.me/')?'contacto-whatsapp':'contacto-llamar';link.ariaLabel=label+' a '+name;link.title=label+' a '+name;
@@ -316,7 +326,8 @@ function renderFleet(){
 }
 function renderReservations(){
  if(!data)return;const list=$('reservaciones');list.replaceChildren();const query=$('buscar').value.trim().toLocaleLowerCase('es');
- for(const r of data.reservaciones){if(!vistaTodos&&data.administrador&&!data.horarios.some(h=>h.id===r.horario_id&&visible(h)))continue;if(![r.nombre_pasajero,r.telefono_pasajero,r.folio].join(' ').toLocaleLowerCase('es').includes(query))continue;const h=data.horarios.find(x=>x.id===r.horario_id);const a=document.createElement('article');a.append(p(r.nombre_pasajero+' · '+r.telefono_pasajero),p((h?h.fecha+' '+h.hora_salida.slice(0,5)+' '+h.origen+' → '+h.destino:'Salida #'+r.horario_id)+' · '+r.asientos+' asiento(s) · '+r.estado),p('Folio: '+r.folio));const contacts=contactosPasajero(r.telefono_pasajero,r.nombre_pasajero,h,r.estado);if(contacts)a.append(contacts);
+ for(const r of data.reservaciones){if(!vistaTodos&&data.administrador&&!data.horarios.some(h=>h.id===r.horario_id&&visible(h)))continue;if(![r.nombre_pasajero,r.telefono_pasajero,r.folio].join(' ').toLocaleLowerCase('es').includes(query))continue;const h=data.horarios.find(x=>x.id===r.horario_id);const a=document.createElement('article');a.append(p(r.nombre_pasajero+' · '+r.telefono_pasajero),p((h?h.fecha+' '+h.hora_salida.slice(0,5)+' '+h.origen+' → '+h.destino:'Salida #'+r.horario_id)+' · '+r.asientos+' asiento(s) · '+r.estado),p('Folio: '+r.folio));const contacts=contactosPasajero(r.telefono_pasajero,r.nombre_pasajero,h,r.estado,
+  r.estado==='cancelada'&&r.cancelada_por?r:null);if(contacts)a.append(contacts);
  if(r.estado==='confirmada'&&h&&salidaInstante(h)>Date.now())a.append(action('Cancelar esta reservación',()=>cancelarReserva(r.id,r.nombre_pasajero)));
  if(r.motivo_cancelacion)a.append(p('Motivo de cancelación: '+r.motivo_cancelacion));
  if(r.estado==='confirmada')a.append(action('Registrar ausencia',async()=>{const reason=prompt('Motivo de la ausencia (solo después de la salida):');if(reason)await call('r200_ausencia',{p_reservacion:r.id,p_ausente:true,p_motivo:reason});}));
