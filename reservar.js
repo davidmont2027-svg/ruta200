@@ -1,3 +1,4 @@
+import {datosRuta,claveRuta,nombreRuta} from './rutas.js';
 import {setupDriverNotifications} from './avisos.js?v=20261129-llegada';
 import {passengerSession,samePhone,logoutPassenger} from './pasajero-auth.js';
 import {presenceRequest} from './presencia-api.js';
@@ -12,7 +13,8 @@ const route=$('ruta'),date=$('fecha'),departure=$('salida'),seats=$('asientos'),
 const selection=new URLSearchParams(location.search);
 let preferredHour=/^\d{2}:\d{2}(?::\d{2})?$/.test(selection.get('hora')||'') ? selection.get('hora') : '';
 let trips=[],loading=false,busy=false,version=0,accessReady=false;
-const origin=()=>route.value==='ida'?'Tepic':'Mezcales';
+const routeKey=()=>route.value==='ida'?'Tepic':route.value==='vuelta'?'Mezcales':claveRuta(route.value);
+const origin=()=>datosRuta(routeKey()).origen;
 const preview=$('vista-previa-salidas'), previewList=$('vista-previa-lista'), previewStatus=$('vista-previa-estado');
 preview.ontoggle=()=>{if(preview.open&&!loading)void load();};
 function renderAvailableDepartures(groups){
@@ -91,7 +93,7 @@ function options(){
 }
 function updateSummary(){
  const [y,m,d]=date.value.split('-');
- $('resumen-ruta').textContent=origin()+' → '+(origin()==='Tepic'?'Mezcales':'Tepic');
+ $('resumen-ruta').textContent=nombreRuta(routeKey());
  $('resumen-fecha').textContent=y&&m&&d?d+'/'+m+'/'+y:'Por elegir';
  const hour=departure.value;
  if(loading)$('resumen-hora').textContent='Consultando…';
@@ -129,10 +131,11 @@ async function load(){
  $('carros-horario').replaceChildren();
  previewList.hidden=true;message(previewStatus,'Consultando salidas disponibles…');
  message(status,'Consultando asientos disponibles…');updateSummary();
- try{const data=await rpc('r200_horarios',{p_fecha:date.value,p_origen:origin()});if(current!==version)return;trips=data;loading=false;options();}
+ try{const data=await rpc('r200_horarios',{p_fecha:date.value,p_origen:routeKey()});if(current!==version)return;trips=data;loading=false;options();}
  catch(e){if(current!==version)return;trips=[];departure.replaceChildren();$('carros-horario').replaceChildren();loading=false;updateSummary();message(status,e.message,true);message(previewStatus,'No se pudieron consultar las salidas. Cierra y abre la lista para reintentar.',true);}
 }
-route.value=selection.get('origen')==='Mezcales'?'vuelta':'ida';
+const selectedRoute=claveRuta(selection.get('origen'));
+route.value=selectedRoute==='Tepic'?'ida':selectedRoute==='Mezcales'?'vuelta':selectedRoute;
 date.min=today(origin());
 const selectedDate=selection.get('fecha')||'';
 date.value=/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)&&selectedDate>=date.min?selectedDate:date.min;
@@ -173,7 +176,7 @@ button.onclick=async()=>{
  }
  try{session=await passengerSession();}catch(e){busy=false;button.disabled=!departure.value;button.textContent='Confirmar mi reservación →';bookingMessage(e.message,true);return;}
  if(!session||!samePhone(session,phone.value)){busy=false;location.replace('index.html');return;}
- const signature=JSON.stringify([name.value.trim(),phone.value.trim(),date.value,origin(),departure.value,amount]);
+ const signature=JSON.stringify([name.value.trim(),phone.value.trim(),date.value,routeKey(),departure.value,amount]);
  const pending=readLocal('r200-pendiente',null);
  // Tras una respuesta perdida, conservar también el horario original aunque cambien los cupos.
  const intent=pending?.signature===signature?pending:{signature,key:token(),horario:candidates[0].id};
