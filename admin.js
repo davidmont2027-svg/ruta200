@@ -1,3 +1,4 @@
+import {datosRuta,claveRuta,nombreRuta,rutas} from './rutas.js';
 import {setupPaquetes} from './paquetes-panel.js';
 import {setupOperatorPasskeys} from './operator-passkeys.js?v=20261119-compacta1';
 import {setupDriverNotifications} from './avisos.js?v=20261207-timbre';
@@ -400,22 +401,22 @@ function nuevaFila(valores={}){
  const fila={wrap};for(const [campo,titulo] of [['origen','Origen'],['fecha','Fecha'],['hora','Hora de salida']]){
   const box=document.createElement('div'),label=document.createElement('label'),input=document.createElement(campo==='origen'?'select':'input');
   input.id='rol-'+campo+'-'+id;label.htmlFor=input.id;label.textContent=titulo+' · Salida '+id;
-  if(campo==='origen'){for(const origen of ['Tepic','Mezcales']){const opt=document.createElement('option');opt.value=origen;opt.textContent=origen;input.append(opt);}input.value=valores.origen||'Tepic';}
-  else{input.type=campo==='fecha'?'date':'time';input.required=true;input.value=valores[campo]||(campo==='fecha'?today(valores.origen):'');}
-  fila[campo]=input;input.onchange=()=>{fila.fecha.min=today(fila.origen.value);guardarRol();};box.append(label,input);grid.append(box);
+  if(campo==='origen'){for(const origen of Object.keys(rutas)){const opt=document.createElement('option');opt.value=origen;opt.textContent=nombreRuta(origen);input.append(opt);}input.value=valores.origen||'Tepic';}
+  else{input.type=campo==='fecha'?'date':'time';input.required=true;input.value=valores[campo]||(campo==='fecha'?today(datosRuta(valores.origen).origen):'');}
+  fila[campo]=input;input.onchange=()=>{fila.fecha.min=today(datosRuta(fila.origen.value).origen);guardarRol();};box.append(label,input);grid.append(box);
  }
- fila.fecha.min=today(fila.origen.value);const remove=document.createElement('button');remove.type='button';remove.className='small';remove.textContent='Quitar esta salida';
+ fila.fecha.min=today(datosRuta(fila.origen.value).origen);const remove=document.createElement('button');remove.type='button';remove.className='small';remove.textContent='Quitar esta salida';
  remove.onclick=()=>{filas=filas.filter(f=>f!==fila);wrap.remove();guardarRol();};wrap.append(grid,remove);filas.push(fila);$('rol-filas').append(wrap);return fila;
 }
-$('agregar-salida').onclick=()=>{const last=filas.at(-1);nuevaFila(last?{fecha:last.fecha.value,origen:last.origen.value==='Tepic'?'Mezcales':'Tepic'}:{});guardarRol();};
+$('agregar-salida').onclick=()=>{const last=filas.at(-1);nuevaFila(last?{fecha:last.fecha.value,origen:datosRuta(last.origen.value).regreso}:{});guardarRol();};
 let borrador=null;try{borrador=JSON.parse(sessionStorage.getItem('r200-rol-borrador'));}catch{}
 for(const s of borrador?.salidas?.length?borrador.salidas:[{}])nuevaFila(s);
 $('crear').onsubmit=e=>{e.preventDefault();mutate(async()=>{
  const c=data.conductores.find(x=>x.id===Number($('conductor').value));if(!c)throw new Error('Selecciona un conductor.');
  if(!filas.length)throw new Error('Agrega al menos una salida al rol.');
  const salidas=filas.map(f=>({fecha:f.fecha.value,hora:f.hora.value,origen:f.origen.value}));
- if(salidas.some(s=>!s.fecha||!s.hora||s.fecha<today(s.origen)))throw new Error('Completa las fechas y horas futuras de todas las salidas.');
- const resumen=salidas.map((s,i)=>(i+1)+'. '+fechaVisible(s.fecha)+' · '+horaVisible(s.hora)+' · '+s.origen+' → '+(s.origen==='Tepic'?'Mezcales':'Tepic')).join('\n');
+ if(salidas.some(s=>!s.fecha||!s.hora||s.fecha<today(datosRuta(s.origen).origen)))throw new Error('Completa las fechas y horas futuras de todas las salidas.');
+ const resumen=salidas.map((s,i)=>(i+1)+'. '+fechaVisible(s.fecha)+' · '+horaVisible(s.hora)+' · '+nombreRuta(s.origen)).join('\n');
  if(!confirm('¿Publicar estas '+salidas.length+' salidas de '+c.nombre+'?\n\n'+resumen+'\n\nHoras locales de cada origen. Serán reservables al publicar.'))return;
  const controls=[...$('crear').querySelectorAll('input,select')];for(const el of controls)el.disabled=true;
  try{const result=await call('r200_crear_rol',{p_conductor:c.id,p_salidas:salidas});$('rol-filas').replaceChildren();filas=[];nuevaFila();guardarRol();message($('rol-estado'),'Rol publicado: '+result.creadas+' salidas nuevas; '+result.ya_publicadas+' ya estaban publicadas.');}
@@ -430,7 +431,7 @@ const formatoDiaPublicacion=new Intl.DateTimeFormat('es-MX',{dateStyle:'full',ti
 let agendaPublicacion=new Map(), mesPublicacion;
 
 function fechasVigentes(){
- const minimo=today($('publicar-origen').value);
+ const minimo=today(datosRuta($('publicar-origen').value).origen);
  return [...fechasPublicacion].filter(fecha=>fecha>=minimo).sort();
 }
 function mostrarCantidadFechas(){
@@ -438,7 +439,7 @@ function mostrarCantidadFechas(){
  $('publicar-fechas-conteo').textContent=cantidad===1?'1 fecha seleccionada':cantidad+' fechas seleccionadas';
 }
 function mostrarCalendario(){
- const minimo=today($('publicar-origen').value);
+ const minimo=today(datosRuta($('publicar-origen').value).origen);
  if(!mesPublicacion||mesPublicacion<minimo.slice(0,7))mesPublicacion=minimo.slice(0,7);
  const cursor=new Date(mesPublicacion+'-01T00:00:00Z');
  $('publicar-mes').textContent=formatoMesPublicacion.format(cursor);
@@ -455,7 +456,7 @@ function mostrarCalendario(){
   fechaBoton.setAttribute('aria-pressed',String(fechasPublicacion.has(fecha)));
   fechaBoton.disabled=fecha<minimo;
   fechaBoton.onclick=()=>{
-   if(fecha<today($('publicar-origen').value))return;
+   if(fecha<today(datosRuta($('publicar-origen').value).origen))return;
    if(fechasPublicacion.has(fecha))fechasPublicacion.delete(fecha);
    else if(fechasVigentes().length<maxFechasPublicacion)fechasPublicacion.add(fecha);
    else{message($('publicar-error'),'Puedes seleccionar hasta 31 fechas por publicación.',true);return;}
@@ -493,26 +494,26 @@ function mostrarAgenda(){
  }
 }
 
-try{const draft=JSON.parse(sessionStorage.getItem('r200-publicar-borrador'));if(draft){$('publicar-origen').value=draft.origen==='Mezcales'?'Mezcales':'Tepic';const fechas=Array.isArray(draft.fechas)?draft.fechas:[draft.fecha];const minimo=today($('publicar-origen').value);for(const fecha of fechas.slice(0,maxFechasPublicacion)){if(typeof fecha==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(fecha)&&fecha>=minimo&&Number.isFinite(Date.parse(fecha)))fechasPublicacion.add(fecha);}mesPublicacion=fechasVigentes()[0]?.slice(0,7);$('publicar-hora').value=draft.hora||'';$('publicar-encuentro').value=String(draft.encuentro||'').slice(0,160);publicarAsientos=Number.isInteger(draft.asientos)&&draft.asientos>=1&&draft.asientos<=4?draft.asientos:4;}}catch{}
+try{const draft=JSON.parse(sessionStorage.getItem('r200-publicar-borrador'));if(draft){$('publicar-origen').value=claveRuta(draft.origen);const fechas=Array.isArray(draft.fechas)?draft.fechas:[draft.fecha];const minimo=today(datosRuta($('publicar-origen').value).origen);for(const fecha of fechas.slice(0,maxFechasPublicacion)){if(typeof fecha==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(fecha)&&fecha>=minimo&&Number.isFinite(Date.parse(fecha)))fechasPublicacion.add(fecha);}mesPublicacion=fechasVigentes()[0]?.slice(0,7);$('publicar-hora').value=draft.hora||'';$('publicar-encuentro').value=String(draft.encuentro||'').slice(0,160);publicarAsientos=Number.isInteger(draft.asientos)&&draft.asientos>=1&&draft.asientos<=4?draft.asientos:4;}}catch{}
 function guardarPublicacion(){try{sessionStorage.setItem('r200-publicar-borrador',JSON.stringify({origen:$('publicar-origen').value,fechas:fechasVigentes(),hora:$('publicar-hora').value,encuentro:$('publicar-encuentro').value,asientos:publicarAsientos}));}catch{}}
 function claveEncuentros(){return 'r200-encuentros:'+Number($('conductor').value)+':'+$('publicar-origen').value;}
 function puntosGuardados(){try{const a=JSON.parse(localStorage.getItem(claveEncuentros())||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim().length>=3&&x.length<=160).slice(0,12):[];}catch{return [];}}
 function guardarEncuentro(){const punto=$('publicar-encuentro').value.trim();if(punto.length<3||punto.length>160)return;const puntos=[punto,...puntosGuardados()].filter((x,i,a)=>a.findIndex(y=>y.toLocaleLowerCase()===x.toLocaleLowerCase())===i).slice(0,12);try{localStorage.setItem(claveEncuentros(),JSON.stringify(puntos));}catch{}mostrarEncuentros();}
 const encuentroTepic='Oxxo de las Banderas, Tepic';
 function puntoPublicacion(){
- return $('publicar-origen').value==='Tepic'?encuentroTepic:$('publicar-encuentro').value.trim();
+ return datosRuta($('publicar-origen').value).origen==='Tepic'?encuentroTepic:$('publicar-encuentro').value.trim();
 }
 function mostrarEncuentros(){
- const fijo=$('publicar-origen').value==='Tepic';
+ const fijo=datosRuta($('publicar-origen').value).origen==='Tepic';
  $('encuentro-tepic').hidden=!fijo;
  $('encuentro-manual').hidden=fijo;
  $('publicar-encuentro').required=!fijo;
  if(fijo)return;
- const puntos=[...puntosGuardados(),...(data?.horarios||[]).filter(h=>h.conductor_id===Number($('conductor').value)&&h.origen===$('publicar-origen').value).map(h=>h.punto_encuentro)].filter(x=>typeof x==='string'&&x.trim().length>=3&&x.length<=160).map(x=>x.trim()).filter((x,i,a)=>a.findIndex(y=>y.toLocaleLowerCase()===x.toLocaleLowerCase())===i).slice(0,12);
+ const puntos=[...puntosGuardados(),...(data?.horarios||[]).filter(h=>h.conductor_id===Number($('conductor').value)&&h.origen===datosRuta($('publicar-origen').value).origen).map(h=>h.punto_encuentro)].filter(x=>typeof x==='string'&&x.trim().length>=3&&x.length<=160).map(x=>x.trim()).filter((x,i,a)=>a.findIndex(y=>y.toLocaleLowerCase()===x.toLocaleLowerCase())===i).slice(0,12);
  const select=$('elegir-encuentro'),placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Seleccionar punto…';select.replaceChildren(placeholder);
  for(const punto of puntos){const option=document.createElement('option');option.value=punto;option.textContent=punto;select.append(option);}select.value='';$('encuentros-recientes').hidden=!puntos.length;
 }
-$('elegir-encuentro').onchange=()=>{if($('publicar-origen').value==='Tepic'||!$('elegir-encuentro').value)return;$('publicar-encuentro').value=$('elegir-encuentro').value;guardarPublicacion();message($('publicar-error'),'');};
+$('elegir-encuentro').onchange=()=>{if(datosRuta($('publicar-origen').value).origen==='Tepic'||!$('elegir-encuentro').value)return;$('publicar-encuentro').value=$('elegir-encuentro').value;guardarPublicacion();message($('publicar-error'),'');};
 function mostrarPublicacion(){
  mostrarEncuentros();
  for(let i=0;i<5;i++)$('publicar-paso-'+i).hidden=i!==publicarPaso;
@@ -521,9 +522,9 @@ function mostrarPublicacion(){
  $('publicar-cantidad').textContent=String(publicarAsientos);$('publicar-atras').hidden=publicarPaso===0;
  $('publicar-menos').disabled=publicarAsientos<=1;$('publicar-mas').disabled=publicarAsientos>=4;
  $('publicar-siguiente').textContent=publicarPaso===4?'Publicar mi viaje →':'Continuar →';
- $('publicar-zona').textContent='Hora local de '+$('publicar-origen').value+'.';
+ $('publicar-zona').textContent='Hora local de '+datosRuta($('publicar-origen').value).origen+'.';
  if(publicarPaso===0)mostrarCalendario();
- $('publicar-resumen-ruta').textContent=$('publicar-origen').value+' → '+($('publicar-origen').value==='Tepic'?'Mezcales':'Tepic');
+ $('publicar-resumen-ruta').textContent=nombreRuta($('publicar-origen').value);
  $('publicar-resumen-fecha').textContent=(fechasVigentes().length===1?fechaVisible(fechasVigentes()[0]):fechasVigentes().length+' fechas')+' · '+($('publicar-hora').value?horaVisible($('publicar-hora').value):'')+' (hora de '+$('publicar-origen').value+')';
  $('publicar-resumen-asientos').textContent=publicarAsientos+' asiento(s) disponibles';$('publicar-resumen-encuentro').textContent=puntoPublicacion();
 }
@@ -544,7 +545,7 @@ $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
   agendaPublicacion=fechas.length>1
    ? new Map(fechas.map(dia=>[dia,{hora,incluir:true}]))
    : new Map();
-  mostrarAgenda();if(origen!=='Tepic')guardarEncuentro();
+  mostrarAgenda();if(datosRuta(origen).origen!=='Tepic')guardarEncuentro();
  }
  if(publicarPaso<4){publicarPaso++;mostrarPublicacion();return;}
  const conductor=Number($('conductor').value);if(!data?.conductores.some(c=>c.id===conductor)){message($('publicar-error'),'Selecciona tu conductor y vehículo.',true);return;}
