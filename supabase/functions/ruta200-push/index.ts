@@ -60,7 +60,10 @@ Deno.serve(async req=>{
    if(!/^[0-9a-f-]{36}$/i.test(body.event_id||'')||!/^[0-9a-f]{64}$/.test(body.token||''))return json({error:'No autorizado'},401);
    const event=await rpc('r200_push_tomar',{p_id:body.event_id,p_token:body.token});
    if(!event)return json({error:'Evento no disponible'},403);if(event.skip){await keys();return json({ok:true,omitted:true});}
-   const result=await send(event.destinos,event.eventId);
+   const cancelacion=event.tipo==='cancelada_por_pasajero'
+    ? {title:'Reservación cancelada · RUTA 200',body:'Un pasajero canceló su reservación. Abre tu panel para revisar los lugares disponibles.',page:'panel'}
+    : undefined;
+   const result=await send(event.destinos,event.eventId,false,cancelacion);
    await rpc('r200_push_completar',{p_id:body.event_id,p_token:body.token,p_exito:result.failed===0,p_caducados:result.expired});
    return json({ok:result.failed===0,sent:result.sent},result.failed?503:200);
   }
