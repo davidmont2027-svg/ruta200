@@ -1,4 +1,4 @@
-import {datosRuta,claveRuta,nombreRuta,rutas} from './rutas.js';
+import {datosRuta,claveRuta,nombreRuta,rutas,tarifaRuta} from './rutas.js?v=20261209-tarifa';
 import {setupPaquetes} from './paquetes-panel.js';
 import {setupOperatorPasskeys} from './operator-passkeys.js?v=20261119-compacta1';
 import {setupDriverNotifications} from './avisos.js?v=20261207-timbre';
@@ -524,8 +524,11 @@ function mostrarPublicacion(){
  $('publicar-siguiente').textContent=publicarPaso===4?'Publicar mi viaje →':'Continuar →';
  $('publicar-zona').textContent='Hora local de '+datosRuta($('publicar-origen').value).origen+'.';
  if(publicarPaso===0)mostrarCalendario();
- $('publicar-resumen-ruta').textContent=nombreRuta($('publicar-origen').value);
- $('publicar-resumen-fecha').textContent=(fechasVigentes().length===1?fechaVisible(fechasVigentes()[0]):fechasVigentes().length+' fechas')+' · '+($('publicar-hora').value?horaVisible($('publicar-hora').value):'')+' (hora de '+$('publicar-origen').value+')';
+ const recorrido=$('publicar-origen').value;
+ const tarifa='$'+tarifaRuta(recorrido)+' MXN por asiento';
+ for(const precio of document.querySelectorAll('[data-tarifa-publicacion]'))precio.textContent=tarifa;
+ $('publicar-resumen-ruta').textContent=nombreRuta(recorrido);
+ $('publicar-resumen-fecha').textContent=(fechasVigentes().length===1?fechaVisible(fechasVigentes()[0]):fechasVigentes().length+' fechas')+' · '+($('publicar-hora').value?horaVisible($('publicar-hora').value):'')+' (hora de '+datosRuta(recorrido).origen+')';
  $('publicar-resumen-asientos').textContent=publicarAsientos+' asiento(s) disponibles';$('publicar-resumen-encuentro').textContent=puntoPublicacion();
 }
 for(const id of ['publicar-hora','publicar-encuentro'])$(id).oninput=guardarPublicacion;
