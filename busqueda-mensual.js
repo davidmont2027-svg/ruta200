@@ -1,28 +1,30 @@
+import {datosRuta,claveRuta} from './rutas.js';
 import {rpc, today} from './r200.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
-const routeOrigin = params.get('origen') === 'Mezcales' ? 'Mezcales' : 'Tepic';
+const routeKey = claveRuta(params.get('origen'));
+const routeOrigin = datosRuta(routeKey).origen;
 const requestedSeats = /^[1-4]$/.test(params.get('asientos') || '') ? params.get('asientos') : '1';
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
-const destinationFor = origin => origin === 'Tepic' ? 'Mezcales' : 'Tepic';
+const destinationFor = key => datosRuta(key).destino;
 const dateFormat = new Intl.DateTimeFormat('es-MX', {weekday:'long', day:'numeric', month:'long', timeZone:'UTC'});
 
 if ($('form-buscador')) {
   const origin = $('buscar-origen');
   const date = $('buscar-fecha');
-  origin.value = routeOrigin;
+  origin.value = routeKey;
   $('buscar-asientos').value = requestedSeats;
   if (validDate(params.get('fecha'))) date.value = params.get('fecha');
   function updateRoute() {
     $('buscar-destino').value = destinationFor(origin.value);
-    date.min = today(origin.value);
+    date.min = today(datosRuta(origin.value).origen);
     if (!date.value || date.value < date.min) date.value = date.min;
   }
   origin.onchange = updateRoute;
   $('invertir-ruta').onclick = () => {
-    origin.value = destinationFor(origin.value);
+    origin.value = datosRuta(origin.value).regreso;
     updateRoute();
   };
   updateRoute();
@@ -35,8 +37,8 @@ async function showResults() {
   const firstAvailable = today(routeOrigin);
   const month = params.get('periodo') === 'mes';
   const status = $('estado-busqueda');
-  const destination = destinationFor(routeOrigin);
-  $('editar-busqueda').href = 'buscar.html?' + new URLSearchParams({origen:routeOrigin, asientos:requestedSeats, fecha:selected || ''});
+  const destination = destinationFor(routeKey);
+  $('editar-busqueda').href = 'buscar.html?' + new URLSearchParams({origen:routeKey, asientos:requestedSeats, fecha:selected || ''});
   $('ruta-resultados').textContent = routeOrigin + ' → ' + destination;
   if (!validDate(selected) || (month ? selected.slice(0,7) < firstAvailable.slice(0,7) : selected < firstAvailable)) {
     status.textContent = 'Elige una fecha vigente para buscar.';
@@ -61,7 +63,7 @@ async function showResults() {
     const days = [];
     for (let i = 0; i < dates.length; i += 5) {
       const batch = dates.slice(i, i + 5);
-      const responses = await Promise.all(batch.map(fecha => rpc('r200_horarios', {p_fecha:fecha, p_origen:routeOrigin})));
+      const responses = await Promise.all(batch.map(fecha => rpc('r200_horarios', {p_fecha:fecha, p_origen:routeKey})));
       days.push(...responses);
     }
     days.forEach((trips, index) => renderDay(dates[index], trips));
@@ -107,7 +109,7 @@ function renderDay(fecha, trips) {
     price.className = 'datos-carro';
     price.textContent = '$250 MXN por asiento';
     const choose = document.createElement('a');
-    choose.href = 'acceso.html?' + new URLSearchParams({origen:routeOrigin, fecha, asientos:requestedSeats, hora:hour});
+    choose.href = 'acceso.html?' + new URLSearchParams({origen:routeKey, fecha, asientos:requestedSeats, hora:hour});
     choose.className = 'cta compact';
     choose.textContent = 'Elegir salida';
     details.append(time, capacity, vehicle, price);
