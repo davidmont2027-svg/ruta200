@@ -498,12 +498,21 @@ function guardarPublicacion(){try{sessionStorage.setItem('r200-publicar-borrador
 function claveEncuentros(){return 'r200-encuentros:'+Number($('conductor').value)+':'+$('publicar-origen').value;}
 function puntosGuardados(){try{const a=JSON.parse(localStorage.getItem(claveEncuentros())||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim().length>=3&&x.length<=160).slice(0,12):[];}catch{return [];}}
 function guardarEncuentro(){const punto=$('publicar-encuentro').value.trim();if(punto.length<3||punto.length>160)return;const puntos=[punto,...puntosGuardados()].filter((x,i,a)=>a.findIndex(y=>y.toLocaleLowerCase()===x.toLocaleLowerCase())===i).slice(0,12);try{localStorage.setItem(claveEncuentros(),JSON.stringify(puntos));}catch{}mostrarEncuentros();}
+const encuentroTepic='Oxxo de las Banderas, Tepic';
+function puntoPublicacion(){
+ return $('publicar-origen').value==='Tepic'?encuentroTepic:$('publicar-encuentro').value.trim();
+}
 function mostrarEncuentros(){
+ const fijo=$('publicar-origen').value==='Tepic';
+ $('encuentro-tepic').hidden=!fijo;
+ $('encuentro-manual').hidden=fijo;
+ $('publicar-encuentro').required=!fijo;
+ if(fijo)return;
  const puntos=[...puntosGuardados(),...(data?.horarios||[]).filter(h=>h.conductor_id===Number($('conductor').value)&&h.origen===$('publicar-origen').value).map(h=>h.punto_encuentro)].filter(x=>typeof x==='string'&&x.trim().length>=3&&x.length<=160).map(x=>x.trim()).filter((x,i,a)=>a.findIndex(y=>y.toLocaleLowerCase()===x.toLocaleLowerCase())===i).slice(0,12);
  const select=$('elegir-encuentro'),placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='Seleccionar punto…';select.replaceChildren(placeholder);
  for(const punto of puntos){const option=document.createElement('option');option.value=punto;option.textContent=punto;select.append(option);}select.value='';$('encuentros-recientes').hidden=!puntos.length;
 }
-$('elegir-encuentro').onchange=()=>{if(!$('elegir-encuentro').value)return;$('publicar-encuentro').value=$('elegir-encuentro').value;guardarPublicacion();message($('publicar-error'),'');};
+$('elegir-encuentro').onchange=()=>{if($('publicar-origen').value==='Tepic'||!$('elegir-encuentro').value)return;$('publicar-encuentro').value=$('elegir-encuentro').value;guardarPublicacion();message($('publicar-error'),'');};
 function mostrarPublicacion(){
  mostrarEncuentros();
  for(let i=0;i<5;i++)$('publicar-paso-'+i).hidden=i!==publicarPaso;
@@ -516,7 +525,7 @@ function mostrarPublicacion(){
  if(publicarPaso===0)mostrarCalendario();
  $('publicar-resumen-ruta').textContent=$('publicar-origen').value+' → '+($('publicar-origen').value==='Tepic'?'Mezcales':'Tepic');
  $('publicar-resumen-fecha').textContent=(fechasVigentes().length===1?fechaVisible(fechasVigentes()[0]):fechasVigentes().length+' fechas')+' · '+($('publicar-hora').value?horaVisible($('publicar-hora').value):'')+' (hora de '+$('publicar-origen').value+')';
- $('publicar-resumen-asientos').textContent=publicarAsientos+' asiento(s) disponibles';$('publicar-resumen-encuentro').textContent=$('publicar-encuentro').value.trim();
+ $('publicar-resumen-asientos').textContent=publicarAsientos+' asiento(s) disponibles';$('publicar-resumen-encuentro').textContent=puntoPublicacion();
 }
 for(const id of ['publicar-hora','publicar-encuentro'])$(id).oninput=guardarPublicacion;
 $('publicar-origen').onchange=()=>{guardarPublicacion();mostrarPublicacion();};
@@ -525,7 +534,7 @@ $('publicar-mas').onclick=()=>{publicarAsientos=Math.min(4,publicarAsientos+1);g
 $('publicar-atras').onclick=()=>{if(busy)return;publicarPaso=Math.max(0,publicarPaso-1);message($('publicar-error'),'');mostrarPublicacion();};
 $('publicar-otra').onclick=()=>{$('publicar-listo').hidden=true;$('publicar-form').hidden=false;publicarPaso=0;fechasPublicacion.clear();mesPublicacion=undefined;agendaPublicacion.clear();mostrarAgenda();mostrarPublicacion();};
 $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
- const fechas=fechasVigentes(),[fecha]=fechas,hora=$('publicar-hora').value,encuentro=$('publicar-encuentro').value.trim(),origen=$('publicar-origen').value;
+ const fechas=fechasVigentes(),[fecha]=fechas,hora=$('publicar-hora').value,encuentro=puntoPublicacion(),origen=$('publicar-origen').value;
  let error='';
  if(!fecha)error='Selecciona al menos una fecha vigente en el calendario.';
  if(publicarPaso===2&&!/^\d{2}:\d{2}$/.test(hora))error='Elige la hora de salida.';
@@ -535,7 +544,7 @@ $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
   agendaPublicacion=fechas.length>1
    ? new Map(fechas.map(dia=>[dia,{hora,incluir:true}]))
    : new Map();
-  mostrarAgenda();guardarEncuentro();
+  mostrarAgenda();if(origen!=='Tepic')guardarEncuentro();
  }
  if(publicarPaso<4){publicarPaso++;mostrarPublicacion();return;}
  const conductor=Number($('conductor').value);if(!data?.conductores.some(c=>c.id===conductor)){message($('publicar-error'),'Selecciona tu conductor y vehículo.',true);return;}
