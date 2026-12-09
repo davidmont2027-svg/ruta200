@@ -1,4 +1,4 @@
-import {datosRuta,claveRuta,nombreRuta} from './rutas.js';
+import {datosRuta,claveRuta,nombreRuta,tarifaRuta} from './rutas.js?v=20261209-tarifa';
 import {setupDriverNotifications} from './avisos.js?v=20261129-llegada';
 import {passengerSession,samePhone,logoutPassenger} from './pasajero-auth.js';
 import {presenceRequest} from './presencia-api.js';
@@ -88,7 +88,9 @@ function options(){
  if(!trips.length)message(status,'No hay salidas publicadas para esta fecha y recorrido. Consulta otra fecha o atención al cliente.');
  else if(!departure.value)message(status,requested?'La salida elegida ya no tiene espacio para tu grupo. Elige otro horario o fecha.':'No hay un vehículo con esa cantidad de lugares. Prueba con menos asientos u otra fecha.');
  else message(status,'Hora local de '+origin()+'. Disponibilidad sujeta a confirmación al reservar.');
- $('total').textContent='$'+Number(seats.value)*250+' MXN';
+ const tarifa=tarifaRuta(routeKey());
+ $('tarifa-reserva').textContent='$'+tarifa+' MXN por asiento · Pago al abordar';
+ $('total').textContent='$'+Number(seats.value)*tarifa+' MXN';
  renderTripCards();
 }
 function updateSummary(){
