@@ -17,7 +17,7 @@
 <h1 id="titulo">Encuentra tu salida</h1>
 <form id="form-buscador" action="resultados.html">
 <div class="buscador-ruta">
-<label>Desde<select id="buscar-origen" name="origen"><option>Tepic</option><option>Mezcales</option></select></label>
+<label>Recorrido<select id="buscar-origen" name="origen"><option value="Tepic">Tepic → Mezcales</option><option value="Mezcales">Mezcales → Tepic</option><option value="Tepic a Las Juntas">Tepic → Las Juntas, Puerto Vallarta</option><option value="Las Juntas, Puerto Vallarta">Las Juntas, Puerto Vallarta → Tepic</option></select></label>
 <button id="invertir-ruta" type="button" aria-label="Invertir recorrido">⇄</button>
 <label>Hasta<output id="buscar-destino" for="buscar-origen">Mezcales</output></label>
 </div>
@@ -32,6 +32,6 @@
 
 </section>
 </main>
-<script type="module" src="busqueda-mensual.js?v=1"></script>
+<script type="module" src="busqueda-mensual.js?v=20261209-las-juntas"></script>
 </body>
 </html>
