@@ -29,6 +29,69 @@ async function access(){
  try{return await refreshing;}finally{refreshing=null;}
 }
 const call=async(name,body)=>rpc(name,body,await access());
+let versionTransferencias=0;
+function limpiarTransferencias(){
+ versionTransferencias++;
+ $('transferencias-lista').replaceChildren();
+ $('transferencias-pendientes').textContent='';
+ $('transferencias-estado').textContent='';
+ $('cuenta-transferencia-form').reset();
+ $('cuenta-transferencia-form').hidden=true;
+ $('cuenta-transferencia-estado').textContent='';
+ $('cuenta-transferencia-panel').open=false;
+ $('transferencias-panel').open=false;
+}
+async function actualizarTransferencias(){
+ const usuario=session?.user?.id,version=++versionTransferencias;
+ try{
+  const pagos=await call('r200_transferencias',{});
+  if(usuario!==session?.user?.id||version!==versionTransferencias||!data)return;
+  const pendientes=pagos.filter(pago=>!pago.confirmado_at).length;
+  $('transferencias-pendientes').textContent=pendientes?'· '+pendientes+' por verificar':'';
+  if(!$('transferencias-panel').open)return;
+  const lista=$('transferencias-lista');
+  lista.replaceChildren();
+  if(!pagos.length)lista.append(p('Todavía no hay transferencias reportadas.'));
+  for(const pago of pagos){
+   const fila=document.createElement('article');
+   fila.append(p(pago.pasajero+' · '+(pago.folio||'Boleto '+pago.id)+' · $'+pago.total+' MXN'),
+    p(pago.conductor+' · '+pago.origen+' → '+pago.destino+' · '+fechaVisible(pago.fecha)),
+    p('Clave de rastreo: '+pago.rastreo),
+    p((pago.confirmado_at?'Pagado por transferencia':'Pago pendiente de verificar')+
+     (pago.estado==='cancelada'?' · Reservación cancelada':'')));
+   if(!pago.confirmado_at&&pago.puede_confirmar)fila.append(action('Confirmar pago recibido',async()=>{
+    if(!confirm('¿Verificaste el abono de $'+pago.total+' MXN en tu cuenta?'))return;
+    await call('r200_transferencias',{p_confirmar:pago.id});
+    message($('transferencias-estado'),'Pago confirmado.');
+   }));
+   lista.append(fila);
+  }
+ }catch(e){if(usuario===session?.user?.id&&version===versionTransferencias&&$('transferencias-panel').open)message($('transferencias-estado'),e.message,true);}
+}
+$('transferencias-panel').ontoggle=()=>{if($('transferencias-panel').open&&session&&data)void actualizarTransferencias();};
+$('transferencias-actualizar').onclick=actualizarTransferencias;
+$('cuenta-transferencia-panel').ontoggle=async()=>{
+ if(!$('cuenta-transferencia-panel').open||!session||!data)return;
+ const usuario=session.user.id;
+ try{
+  const cuenta=await call('r200_cuenta_transferencia',{});
+  if(usuario!==session?.user?.id||!$('cuenta-transferencia-panel').open)return;
+  $('cuenta-transferencia-form').hidden=!cuenta;
+  if(!cuenta){message($('cuenta-transferencia-estado'),'Disponible para conductores activos.');return;}
+  for(const campo of ['banco','titular','clabe'])$('cuenta-'+campo).value=cuenta[campo]||'';
+  message($('cuenta-transferencia-estado'),'');
+ }catch(e){if(usuario===session?.user?.id)message($('cuenta-transferencia-estado'),e.message,true);}
+};
+$('cuenta-transferencia-form').onsubmit=e=>{
+ e.preventDefault();
+ void mutate(async()=>{
+  try{
+   await call('r200_cuenta_transferencia',{p_banco:$('cuenta-banco').value.trim(),p_titular:$('cuenta-titular').value.trim(),p_clabe:$('cuenta-clabe').value.trim()});
+   message($('cuenta-transferencia-estado'),'Cuenta guardada.');
+  }catch(e){message($('cuenta-transferencia-estado'),e.message,true);}
+ });
+};
+
 const paquetes=setupPaquetes(call,()=>data);
 async function diagnosticoHuella(detalle){
  try{sessionStorage.setItem('r200-huella-diagnostico',JSON.stringify(detalle));}catch{}
@@ -53,14 +116,14 @@ $('actualizar-conteo').onclick=cargarConteoBoletos;
 function action(label,fn){const e=document.createElement('button');e.className='small';e.textContent=label;e.onclick=()=>mutate(fn);return e;}
 function showMaintenance(error){
  if(!error?.message?.startsWith('Aplicación en mantenimiento'))return false;
- void avisos.stop();data=null;paquetes.reset();$('panel').hidden=true;$('login-panel').hidden=true;$('mantenimiento-panel').hidden=false;
+ void avisos.stop();data=null;paquetes.reset();limpiarTransferencias();$('panel').hidden=true;$('login-panel').hidden=true;$('mantenimiento-panel').hidden=false;
  for(const id of ['horarios-proximos','horarios-pasados','horarios-cancelados','jornada-proxima-contenido','conteo-boletos','reservaciones','pasajeros','flota','conductor'])$(id).replaceChildren();
  message($('status'),'');return true;
 }
 async function mutate(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn();await load(true);}catch(e){if(!showMaintenance(e))message($('status'),e.message,true);}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}}
 async function load(force=false){
  if(loading&&!force)return;loading=true;const version=++versionPanel;
- try{const next=await call('r200_panel');if(version!==versionPanel)return;const changed=JSON.stringify(next)!==JSON.stringify(data)||fechaVista!==today('Tepic')+today('Mezcales');data=next;paquetes.sync();$('mantenimiento-panel').hidden=true;$('login-panel').hidden=true;$('panel').hidden=false;$('crear-panel').hidden=!data.conductores.length;if(changed)render();else renderJornada();avisos.updateReservations(data.reservaciones);void avisos.start();enviarDiagnosticoGuardado();message($('status'),'Panel actualizado · '+(data.administrador?'Administrador':'Conductor'));}
+ try{const next=await call('r200_panel');if(version!==versionPanel)return;const changed=JSON.stringify(next)!==JSON.stringify(data)||fechaVista!==today('Tepic')+today('Mezcales');data=next;paquetes.sync();void actualizarTransferencias();$('mantenimiento-panel').hidden=true;$('login-panel').hidden=true;$('panel').hidden=false;$('crear-panel').hidden=!data.conductores.length;if(changed)render();else renderJornada();avisos.updateReservations(data.reservaciones);void avisos.start();enviarDiagnosticoGuardado();message($('status'),'Panel actualizado · '+(data.administrador?'Administrador':'Conductor'));}
  catch(e){if(version!==versionPanel||showMaintenance(e))return;if(!session){$('panel').hidden=true;$('login-panel').hidden=false;security();}message($('status'),e.message,true);}
  finally{if(version===versionPanel)loading=false;}
 }
@@ -389,7 +452,7 @@ function renderPassengers(){
  }if(!list.children.length)list.textContent='No hay pasajeros que mostrar.';
 }
 $('login').onsubmit=async e=>{e.preventDefault();if($('entrar').disabled)return;$('entrar').disabled=true;try{const captchaToken=await security().token();const res=await fetch(API+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value,gotrue_meta_security:{captcha_token:captchaToken}})});const s=await res.json();$('password').value='';if(!res.ok)throw new Error('No se pudo iniciar sesión. Revisa tu cuenta registrada de RUTA 200.');saveSession({...s,expires_at:Date.now()+s.expires_in*1000});await load();}catch(e){message($('status'),e.message,true);}finally{$('entrar').disabled=false;security().reset().catch(()=>{});}};
-$('logout').onclick=async()=>{await avisos.stop({unsubscribe:true});const old=session;saveSession(null);data=null;paquetes.reset();reservasVistas=null;proximaClave='';$('jornada-nueva').hidden=true;$('mantenimiento-panel').hidden=true;$('panel').hidden=true;$('login-panel').hidden=false;$('password').value='';if(old)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+old.access_token}}).catch(()=>{});security().reset().catch(()=>{});message($('status'),'Sesión cerrada.');};
+$('logout').onclick=async()=>{await avisos.stop({unsubscribe:true});const old=session;saveSession(null);data=null;paquetes.reset();limpiarTransferencias();reservasVistas=null;proximaClave='';$('jornada-nueva').hidden=true;$('mantenimiento-panel').hidden=true;$('panel').hidden=true;$('login-panel').hidden=false;$('password').value='';if(old)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+old.access_token}}).catch(()=>{});security().reset().catch(()=>{});message($('status'),'Sesión cerrada.');};
 $('reintentar-mantenimiento').onclick=load;$('salir-mantenimiento').onclick=()=>$('logout').onclick();
 $('actualizar-app').onclick=()=>{const url=new URL(location.href);url.searchParams.set('actualizar',String(Date.now()));location.replace(url.href);};
 $('refresh').onclick=load;$('buscar').oninput=()=>{$('lista-reservaciones').open=!!$('buscar').value.trim();renderReservations();};$('buscar-pasajero').oninput=renderPassengers;

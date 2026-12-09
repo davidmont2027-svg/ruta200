@@ -69,7 +69,14 @@ button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:bold;
 </section>
 
 <div class="total" id="total">—</div>
-<div style="text-align:center">Pago al abordar · Sin pago en línea</div>
+<section id="pago-boleto" aria-labelledby="metodo-pago" style="margin:12px">
+<h2 id="metodo-pago">Método de pago</h2>
+<p id="pago-estado" role="status">Efectivo al abordar</p>
+<div id="pago-opciones" hidden><button type="button" id="pago-efectivo">Efectivo</button><button type="button" id="pago-transferencia">Transferencia</button></div>
+<div id="pago-datos" hidden><p id="pago-banco"></p><p id="pago-titular"></p><p id="pago-clabe"></p><button type="button" id="pago-copiar">Copiar CLABE</button><p id="pago-concepto"></p></div>
+<form id="pago-reportar" hidden><label for="pago-rastreo">Clave de rastreo</label> <input id="pago-rastreo" type="text" minlength="6" maxlength="64" required autocomplete="off"><button type="submit">Ya transferí</button></form>
+<p id="pago-mensaje" role="status"></p>
+</section>
 
 <section class="note">
 <b class="gold">ℹ️ Información importante</b>
@@ -96,7 +103,7 @@ button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:bold;
 </div>
 </div>
 
-<script type="module" src="boleto.js?v=20261207-folios"></script>
+<script type="module" src="boleto.js?v=20261209-transferencias"></script>
 <script type="module" src="pwa.js?v=20261206-instalacion"></script></body>
 </html>
 

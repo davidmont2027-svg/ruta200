@@ -5,14 +5,58 @@ function message(el,text,error=false){
  el.textContent=text;
  el.style.color=error?'#842720':'#24392c';
 }
+
+let pago=null, versionPago=0, editandoPago=false, mostrarTransferencia=false;
+function etiquetaPago(){
+ if(pago?.estado==='pagado')return 'Pagado por transferencia';
+ if(pago?.estado==='pendiente')return 'Pago pendiente de verificar';
+ if(ticket?.estado!=='confirmada')return '';
+ return mostrarTransferencia&&pago?.cuenta?'Transferencia al conductor':'Efectivo al abordar';
+}
+function mostrarPago(){
+ const cuenta=mostrarTransferencia?pago?.cuenta:null;
+ const activo=ticket?.estado==='confirmada';
+ $('pago-estado').textContent=etiquetaPago();
+ $('pago-opciones').hidden=!activo||!pago?.disponible||pago.estado!=='sin_reporte';
+ $('pago-datos').hidden=!activo||!cuenta;
+ $('pago-reportar').hidden=!(pago?.reportable&&(mostrarTransferencia||!activo||!pago.disponible));
+ const detalles=cuenta?['Banco: '+cuenta.banco,'Titular: '+cuenta.titular,'CLABE: '+cuenta.clabe,
+  'Importe: $'+ticket.total+' MXN · Concepto: '+$('folio').textContent]:['','','',''];
+ for(const [i,id] of ['pago-banco','pago-titular','pago-clabe','pago-concepto'].entries())$(id).textContent=detalles[i];
+ $('pago-boleto').hidden=!activo&&!pago?.reportable&&!etiquetaPago();
+}
+async function consultarPago(accion='ver',rastreo=null){
+ if(editandoPago&&accion!=='ver')return;
+ const version=++versionPago;
+ editandoPago=true;
+ for(const boton of $('pago-boleto').querySelectorAll('button'))boton.disabled=true;
+ try{
+  const resultado=await rpc('r200_pago_boleto',{p_clave:key,p_accion:accion,p_rastreo:rastreo});
+  if(version!==versionPago)return;
+  pago=resultado;
+  if(accion==='transferencia'||(accion==='ver'&&pago.cuenta))mostrarTransferencia=true;
+  if(accion==='reportar')$('pago-rastreo').value='';
+  message($('pago-mensaje'),'');
+  mostrarPago();
+ }catch(e){if(version===versionPago)message($('pago-mensaje'),e.message,true);}
+ finally{if(version===versionPago){editandoPago=false;for(const boton of $('pago-boleto').querySelectorAll('button'))boton.disabled=false;}}
+}
+$('pago-efectivo').onclick=()=>{mostrarTransferencia=false;mostrarPago();};
+$('pago-transferencia').onclick=()=>consultarPago('transferencia');
+$('pago-reportar').onsubmit=e=>{e.preventDefault();void consultarPago('reportar',$('pago-rastreo').value.trim());};
+$('pago-copiar').onclick=async()=>{
+ try{await navigator.clipboard.writeText(pago.cuenta.clabe);message($('pago-mensaje'),'CLABE copiada.');}
+ catch{message($('pago-mensaje'),'Puedes copiar la CLABE seleccionando los 18 dígitos.',true);}
+};
 function render(t){
  ticket=t;$('encuentro-boleto').hidden=!t.punto_encuentro;$('encuentro-boleto').textContent=t.punto_encuentro?'Punto de encuentro: '+t.punto_encuentro:'';const foto=fotosVehiculos[t.vehiculo_id];const img=$('foto-carro');img.hidden=!foto;if(foto){img.src=foto.src;img.alt=foto.alt;}$('conductor-boleto').textContent='Conductor: '+(t.conductor||'Por confirmar');
  for(const [id,value] of Object.entries({folio:t.folio_corto||'R200-'+t.folio.toUpperCase(),fecha:t.fecha,hora:t.hora+' (hora de '+t.origen+')',origen:t.origen,destino:t.destino,asientos:t.asientos+' lugar(es)',pasajero:t.pasajero,telefono:t.telefono,vehiculo:t.vehiculo,total:'$'+t.total+' MXN'}))$(id).textContent=value;
  $('folio').style.fontSize=t.folio_corto?'':'15px';$('folio').style.overflowWrap='anywhere';
  $('confirmacion').textContent=t.estado==='confirmada'?'🎟️ RESERVACIÓN CONFIRMADA':t.estado==='cancelada'?(t.viaje_cancelado?'VIAJE CANCELADO':'RESERVACIÓN CANCELADA'):'AUSENCIA REGISTRADA';
- $('detalle-estado').textContent=t.estado==='cancelada'?(t.viaje_cancelado?'El conductor canceló este viaje.':t.cancelada_por_conductor?'El conductor canceló tu reservación.':'Reservación cancelada.')+(t.motivo_cancelacion?' Motivo: '+t.motivo_cancelacion:''):'Estado verificado en RUTA 200 · Pago al abordar';
+ $('detalle-estado').textContent=t.estado==='cancelada'?(t.viaje_cancelado?'El conductor canceló este viaje.':t.cancelada_por_conductor?'El conductor canceló tu reservación.':'Reservación cancelada.')+(t.motivo_cancelacion?' Motivo: '+t.motivo_cancelacion:''):'Estado verificado en RUTA 200';
  $('cancelar').hidden=t.estado!=='confirmada';$('cancelar').disabled=Date.now()>new Date(t.cancelable_hasta).getTime();
  $('limite').textContent='Puedes cancelar hasta el '+new Intl.DateTimeFormat('es-MX',{timeZone:t.origen==='Tepic'?'America/Mazatlan':'America/Mexico_City',dateStyle:'short',timeStyle:'short'}).format(new Date(t.cancelable_hasta))+' (hora de '+t.origen+').';
+ mostrarPago();void consultarPago();
  $('descargar-boleto').disabled=false;
  $('compartir').disabled=false;saveTicket(key,t);
  message($('estado-boleto'),'Guarda este enlace privado: permite consultar y cancelar tu reserva. Compártelo solo con personas de confianza.');
@@ -54,7 +98,7 @@ $('descargar-boleto').onclick=()=>{
    const value=$(id).textContent;
    if(value)add(label?label+': '+value:value,30,white);
   }
-  if(ticket.estado==='confirmada')add('Pago al abordar',28,gold);
+  if(etiquetaPago())add(etiquetaPago(),28,gold);
   else add($('detalle-estado').textContent,26,white);
   add('Consulta tu boleto en línea para ver cambios.',24,'#b9cee2');
   const photo=$('foto-carro');
