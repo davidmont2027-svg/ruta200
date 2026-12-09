@@ -1,4 +1,4 @@
-import {datosRuta,claveRuta} from './rutas.js';
+import {datosRuta,claveRuta,tarifaRuta} from './rutas.js?v=20261209-tarifa';
 import {rpc, today} from './r200.js';
 
 const $ = id => document.getElementById(id);
@@ -19,6 +19,7 @@ if ($('form-buscador')) {
   if (validDate(params.get('fecha'))) date.value = params.get('fecha');
   function updateRoute() {
     $('buscar-destino').value = destinationFor(origin.value);
+    $('tarifa-busqueda').textContent = '$'+tarifaRuta(origin.value)+' MXN por asiento · Pago al abordar';
     date.min = today(datosRuta(origin.value).origen);
     if (!date.value || date.value < date.min) date.value = date.min;
   }
@@ -107,7 +108,7 @@ function renderDay(fecha, trips) {
       : 'Ruta 200 asigna el carro al confirmar';
     const price = document.createElement('small');
     price.className = 'datos-carro';
-    price.textContent = '$250 MXN por asiento';
+    price.textContent = '$'+tarifaRuta(routeKey)+' MXN por asiento';
     const choose = document.createElement('a');
     choose.href = 'acceso.html?' + new URLSearchParams({origen:routeKey, fecha, asientos:requestedSeats, hora:hour});
     choose.className = 'cta compact';
