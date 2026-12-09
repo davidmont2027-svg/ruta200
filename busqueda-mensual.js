@@ -19,7 +19,7 @@ if ($('form-buscador')) {
   if (validDate(params.get('fecha'))) date.value = params.get('fecha');
   function updateRoute() {
     $('buscar-destino').value = destinationFor(origin.value);
-    $('tarifa-busqueda').textContent = '$'+tarifaRuta(origin.value)+' MXN por asiento · Pago al abordar';
+    $('tarifa-busqueda').textContent = '$'+tarifaRuta(origin.value)+' MXN por asiento · Pago antes de abordar';
     date.min = today(datosRuta(origin.value).origen);
     if (!date.value || date.value < date.min) date.value = date.min;
   }

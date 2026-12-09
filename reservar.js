@@ -89,7 +89,7 @@ function options(){
  else if(!departure.value)message(status,requested?'La salida elegida ya no tiene espacio para tu grupo. Elige otro horario o fecha.':'No hay un vehículo con esa cantidad de lugares. Prueba con menos asientos u otra fecha.');
  else message(status,'Hora local de '+origin()+'. Disponibilidad sujeta a confirmación al reservar.');
  const tarifa=tarifaRuta(routeKey());
- $('tarifa-reserva').textContent='$'+tarifa+' MXN por asiento · Pago al abordar';
+ $('tarifa-reserva').textContent='$'+tarifa+' MXN por asiento · Pago antes de abordar';
  $('total').textContent='$'+Number(seats.value)*tarifa+' MXN';
  renderTripCards();
 }

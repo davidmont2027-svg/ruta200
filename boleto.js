@@ -11,7 +11,7 @@ function etiquetaPago(){
  if(pago?.estado==='pagado')return 'Pagado por transferencia';
  if(pago?.estado==='pendiente')return 'Pago pendiente de verificar';
  if(ticket?.estado!=='confirmada')return '';
- return mostrarTransferencia&&pago?.cuenta?'Transferencia al conductor':'Efectivo al abordar';
+ return mostrarTransferencia&&pago?.cuenta?'Transferencia antes de abordar':'Efectivo antes de abordar';
 }
 function mostrarPago(){
  const cuenta=mostrarTransferencia?pago?.cuenta:null;
