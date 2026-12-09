@@ -188,7 +188,7 @@ function agruparSalidasPorCarro(lista,horarios,expanded){
  const grupos=new Map();
  for(const c of data.conductores){
   const v=data.vehiculos.find(v=>v.id===c.vehiculo_id);
-  if(c.activo&&v?.activo)grupos.set(v.id,{conductor:c.nombre,vehiculo:v.modelo,horarios:[]});
+  if(v?.activo)grupos.set(v.id,{conductor:c.nombre,vehiculo:v.modelo,horarios:[]});
  }
  for(const salida of horarios){
   if(!grupos.has(salida.vehiculo_id)){
