@@ -57,7 +57,7 @@ async function cargarRegistro(){
   for(const persona of resultado.registros){
    const fila=document.createElement('article');
    const nombre=document.createElement('strong');
-   nombre.textContent=persona.nombre||'Sin nombre registrado';
+   nombre.textContent=persona.numero+'. '+(persona.nombre||'Sin nombre registrado');
    fila.append(nombre,p(persona.telefono));lista.append(fila);
   }
   anterior.disabled=paginaRegistro===0;
