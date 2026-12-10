@@ -29,6 +29,46 @@ async function access(){
  try{return await refreshing;}finally{refreshing=null;}
 }
 const call=async(name,body)=>rpc(name,body,await access());
+let versionRegistro=0, paginaRegistro=0;
+function limpiarRegistro(){
+ versionRegistro++;
+ paginaRegistro=0;
+ $('registro-pasajeros').hidden=true;
+ $('registro-pasajeros').open=false;
+ $('registro-busqueda').value='';
+ $('registro-lista').replaceChildren();
+ $('registro-estado').textContent='';
+}
+async function cargarRegistro(){
+ if(!data?.administrador||!session)return;
+ const version=++versionRegistro, usuario=session.user.id;
+ const estado=$('registro-estado'), lista=$('registro-lista');
+ const anterior=$('registro-anterior'), siguiente=$('registro-siguiente');
+ anterior.disabled=true;siguiente.disabled=true;
+ lista.replaceChildren();
+ estado.textContent='Consultando registros…';
+ try{
+  const resultado=await call('r200_registro_pasajeros',{p_busqueda:$('registro-busqueda').value,p_pagina:paginaRegistro});
+  if(version!==versionRegistro||usuario!==session?.user?.id||!data?.administrador)return;
+  estado.textContent=resultado.encontrados===resultado.total
+   ? resultado.total+' personas registradas'
+   : resultado.encontrados+' resultados de '+resultado.total+' personas registradas';
+  if(!resultado.registros.length)lista.append(p('No hay registros para mostrar.'));
+  for(const persona of resultado.registros){
+   const fila=document.createElement('article');
+   const nombre=document.createElement('strong');
+   nombre.textContent=persona.nombre||'Sin nombre registrado';
+   fila.append(nombre,p(persona.telefono));lista.append(fila);
+  }
+  anterior.disabled=paginaRegistro===0;
+  siguiente.disabled=(paginaRegistro+1)*25>=resultado.encontrados;
+ }catch(e){if(version===versionRegistro&&usuario===session?.user?.id)message(estado,e.message,true);}
+}
+$('registro-pasajeros').ontoggle=()=>{if($('registro-pasajeros').open)void cargarRegistro();};
+$('registro-filtro').onsubmit=e=>{e.preventDefault();paginaRegistro=0;void cargarRegistro();};
+$('registro-anterior').onclick=()=>{if(paginaRegistro>0){paginaRegistro--;void cargarRegistro();}};
+$('registro-siguiente').onclick=()=>{paginaRegistro++;void cargarRegistro();};
+
 let versionTransferencias=0;
 function limpiarTransferencias(){
  versionTransferencias++;
@@ -116,14 +156,14 @@ $('actualizar-conteo').onclick=cargarConteoBoletos;
 function action(label,fn){const e=document.createElement('button');e.className='small';e.textContent=label;e.onclick=()=>mutate(fn);return e;}
 function showMaintenance(error){
  if(!error?.message?.startsWith('Aplicación en mantenimiento'))return false;
- void avisos.stop();data=null;paquetes.reset();limpiarTransferencias();$('panel').hidden=true;$('login-panel').hidden=true;$('mantenimiento-panel').hidden=false;
+ void avisos.stop();data=null;paquetes.reset();limpiarTransferencias();limpiarRegistro();$('panel').hidden=true;$('login-panel').hidden=true;$('mantenimiento-panel').hidden=false;
  for(const id of ['horarios-proximos','horarios-pasados','horarios-cancelados','jornada-proxima-contenido','conteo-boletos','reservaciones','pasajeros','flota','conductor'])$(id).replaceChildren();
  message($('status'),'');return true;
 }
 async function mutate(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn();await load(true);}catch(e){if(!showMaintenance(e))message($('status'),e.message,true);}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}}
 async function load(force=false){
  if(loading&&!force)return;loading=true;const version=++versionPanel;
- try{const next=await call('r200_panel');if(version!==versionPanel)return;const changed=JSON.stringify(next)!==JSON.stringify(data)||fechaVista!==today('Tepic')+today('Mezcales');data=next;paquetes.sync();void actualizarTransferencias();$('mantenimiento-panel').hidden=true;$('login-panel').hidden=true;$('panel').hidden=false;$('crear-panel').hidden=!data.conductores.length;if(changed)render();else renderJornada();avisos.updateReservations(data.reservaciones);void avisos.start();enviarDiagnosticoGuardado();message($('status'),'Panel actualizado · '+(data.administrador?'Administrador':'Conductor'));}
+ try{const next=await call('r200_panel');if(version!==versionPanel)return;const changed=JSON.stringify(next)!==JSON.stringify(data)||fechaVista!==today('Tepic')+today('Mezcales');data=next;paquetes.sync();$('registro-pasajeros').hidden=!data.administrador;void actualizarTransferencias();$('mantenimiento-panel').hidden=true;$('login-panel').hidden=true;$('panel').hidden=false;$('crear-panel').hidden=!data.conductores.length;if(changed)render();else renderJornada();avisos.updateReservations(data.reservaciones);void avisos.start();enviarDiagnosticoGuardado();message($('status'),'Panel actualizado · '+(data.administrador?'Administrador':'Conductor'));}
  catch(e){if(version!==versionPanel||showMaintenance(e))return;if(!session){$('panel').hidden=true;$('login-panel').hidden=false;security();}message($('status'),e.message,true);}
  finally{if(version===versionPanel)loading=false;}
 }
@@ -487,7 +527,7 @@ function renderPassengers(){
  }if(!list.children.length)list.textContent='No hay pasajeros que mostrar.';
 }
 $('login').onsubmit=async e=>{e.preventDefault();if($('entrar').disabled)return;$('entrar').disabled=true;try{const captchaToken=await security().token();const res=await fetch(API+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value,gotrue_meta_security:{captcha_token:captchaToken}})});const s=await res.json();$('password').value='';if(!res.ok)throw new Error('No se pudo iniciar sesión. Revisa tu cuenta registrada de RUTA 200.');saveSession({...s,expires_at:Date.now()+s.expires_in*1000});await load();}catch(e){message($('status'),e.message,true);}finally{$('entrar').disabled=false;security().reset().catch(()=>{});}};
-$('logout').onclick=async()=>{await avisos.stop({unsubscribe:true});const old=session;saveSession(null);data=null;paquetes.reset();limpiarTransferencias();reservasVistas=null;proximaClave='';$('jornada-nueva').hidden=true;$('mantenimiento-panel').hidden=true;$('panel').hidden=true;$('login-panel').hidden=false;$('password').value='';if(old)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+old.access_token}}).catch(()=>{});security().reset().catch(()=>{});message($('status'),'Sesión cerrada.');};
+$('logout').onclick=async()=>{await avisos.stop({unsubscribe:true});const old=session;saveSession(null);data=null;paquetes.reset();limpiarTransferencias();limpiarRegistro();reservasVistas=null;proximaClave='';$('jornada-nueva').hidden=true;$('mantenimiento-panel').hidden=true;$('panel').hidden=true;$('login-panel').hidden=false;$('password').value='';if(old)fetch(API+'/auth/v1/logout',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+old.access_token}}).catch(()=>{});security().reset().catch(()=>{});message($('status'),'Sesión cerrada.');};
 $('reintentar-mantenimiento').onclick=load;$('salir-mantenimiento').onclick=()=>$('logout').onclick();
 $('actualizar-app').onclick=()=>{const url=new URL(location.href);url.searchParams.set('actualizar',String(Date.now()));location.replace(url.href);};
 $('refresh').onclick=load;$('buscar').oninput=()=>{$('lista-reservaciones').open=!!$('buscar').value.trim();renderReservations();};$('buscar-pasajero').oninput=renderPassengers;
