@@ -58,7 +58,9 @@ async function cargarRegistro(){
    const fila=document.createElement('article');
    const nombre=document.createElement('strong');
    nombre.textContent=persona.numero+'. '+(persona.nombre||'Sin nombre registrado');
-   fila.append(nombre,p(persona.telefono));lista.append(fila);
+   fila.append(nombre,p(persona.telefono));
+   if(persona.fecha_registro)fila.append(p('Registro: '+fechaVisible(persona.fecha_registro)));
+   lista.append(fila);
   }
   anterior.disabled=paginaRegistro===0;
   siguiente.disabled=(paginaRegistro+1)*25>=resultado.encontrados;
