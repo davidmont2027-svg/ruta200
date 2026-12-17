@@ -306,7 +306,7 @@ function renderMisViajes(){
   const summary=document.createElement('summary');summary.textContent='Administrar viaje';administrar.append(summary);
   if(!h.cancelado_at&&futura){const cancel=action('Cancelar viaje completo',()=>cancelarViaje(h));cancel.className='small cancelar-viaje';administrar.append(cancel);}
   if(h.punto_encuentro)administrar.append(p('Encuentro: '+h.punto_encuentro));
-  if(h.activo&&futura)administrar.append(ajusteAsientos(h));
+  if(h.activo&&futura)administrar.append(cambiarHora(h),ajusteAsientos(h));
   if(data.administrador&&h.activo&&futura)administrar.append(action('Cerrar nuevas reservas',async()=>{if(confirm('¿Cerrar esta salida a nuevas reservas? Los boletos se conservan.'))await call('r200_cerrar_horario',{p_horario:h.id});}));
   if(administrar.children.length>1)tarjeta.append(administrar);
   (agrupadas?.get(h.vehiculo_id)||lista).append(tarjeta);
@@ -708,6 +708,39 @@ $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
  });
 };
 mostrarPublicacion();
+function cambiarHora(h){
+ const button=document.createElement('button');
+ button.type='button';button.className='small';button.textContent='Cambiar hora';
+ button.onclick=()=>{
+  const dialog=document.createElement('dialog'),input=document.createElement('input');
+  dialog.style.cssText='border:0;border-radius:18px;width:min(90vw,360px);padding:22px;color:#102943';
+  const label=document.createElement('label');
+  label.textContent='Nueva hora local de '+h.origen;
+  input.type='time';input.required=true;input.value=h.hora_salida.slice(0,5);
+  input.style.cssText='display:block;width:100%;font-size:20px;margin:10px 0';
+  label.append(input);
+  const save=document.createElement('button'),back=document.createElement('button');
+  save.textContent='Guardar hora';back.textContent='Volver';back.className='small';
+  back.onclick=()=>dialog.close();
+  dialog.onclose=()=>dialog.remove();
+  const count=Number(h.cupos_ocupados);
+  dialog.append(p(h.fecha.split('-').reverse().join('/')+' · '+h.origen+' → '+h.destino+' · '+horaVisible(h.hora_salida)),label);
+  if(count)dialog.append(p('Hay '+count+' asiento(s) reservado(s). Avisa a los pasajeros antes de guardar. No se envía un aviso automático.'));
+  dialog.append(save,back);document.body.append(dialog);dialog.showModal();
+  save.onclick=()=>{
+   if(busy||!input.reportValidity())return;
+   const next=input.value;
+   if(next===h.hora_salida.slice(0,5))return dialog.close();
+   if(!confirm('¿Cambiar de '+horaVisible(h.hora_salida)+' a '+horaVisible(next)+'?'+(count?' Confirma que ya avisaste a todos los pasajeros.':'')))return;
+   dialog.close();
+   void mutate(async()=>{
+    await call('r200_cambiar_hora',{p_horario:h.id,p_actual:h.hora_salida,p_nueva:next,p_ocupados:count});
+    message($('status'),'Hora actualizada a las '+horaVisible(next)+'. Se conservaron las reservas.');
+   });
+  };
+ };
+ return button;
+}
 function ajusteAsientos(h){
  const wrap=document.createElement('section');wrap.className='ajuste-asientos';const heading=document.createElement('h3');heading.textContent='Asientos disponibles';
  let disponibles=Math.max(0,Number(h.cupos_totales)-Number(h.cupos_ocupados));const max=Math.max(0,4-Number(h.cupos_ocupados));
