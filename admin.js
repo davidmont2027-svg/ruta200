@@ -304,9 +304,10 @@ function renderMisViajes(){
   const disclosure=tripPassengerList(h);tarjeta.append(disclosure);disclosure.open=expanded.has(disclosure.id);
   const administrar=document.createElement('details');administrar.className='administrar-viaje';administrar.id='administrar-viaje-'+h.id;administrar.open=expanded.has(administrar.id);
   const summary=document.createElement('summary');summary.textContent='Administrar viaje';administrar.append(summary);
+  if(h.activo&&futura)administrar.append(cambiarHora(h));
   if(!h.cancelado_at&&futura){const cancel=action('Cancelar viaje completo',()=>cancelarViaje(h));cancel.className='small cancelar-viaje';administrar.append(cancel);}
   if(h.punto_encuentro)administrar.append(p('Encuentro: '+h.punto_encuentro));
-  if(h.activo&&futura)administrar.append(cambiarHora(h),ajusteAsientos(h));
+  if(h.activo&&futura)administrar.append(ajusteAsientos(h));
   if(data.administrador&&h.activo&&futura)administrar.append(action('Cerrar nuevas reservas',async()=>{if(confirm('¿Cerrar esta salida a nuevas reservas? Los boletos se conservan.'))await call('r200_cerrar_horario',{p_horario:h.id});}));
   if(administrar.children.length>1)tarjeta.append(administrar);
   (agrupadas?.get(h.vehiculo_id)||lista).append(tarjeta);
@@ -710,7 +711,7 @@ $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
 mostrarPublicacion();
 function cambiarHora(h){
  const button=document.createElement('button');
- button.type='button';button.className='small';button.textContent='Cambiar hora';
+ button.type='button';button.className='small';button.textContent='Cambiar hora · '+horaVisible(h.hora_salida);button.style.cssText='display:block;width:100%;background:#173e2b;color:white;margin:8px 0 16px;min-height:48px';
  button.onclick=()=>{
   const dialog=document.createElement('dialog'),input=document.createElement('input');
   dialog.style.cssText='border:0;border-radius:18px;width:min(90vw,360px);padding:22px;color:#102943';
