@@ -23,6 +23,10 @@ section{padding:18px;margin:12px;border:1px solid #59758e;border-radius:17px}
 small{color:#b9cee2;display:block;margin-bottom:6px}
 strong{font-size:19px}
 .car{text-align:center;font-size:21px}
+#hora{display:block;font-size:clamp(24px,7vw,34px);color:#ffcf58}
+.encuentro-accion{display:inline-block;margin:4px;padding:10px 13px;background:#ffcf58;color:#161616;border-radius:10px;font-size:1rem;font-weight:700;text-decoration:none}
+.encuentro-accion[hidden]{display:none}
+#estado-llegada:empty{display:none}
 .car img{width:100%;max-height:360px;object-fit:contain;border-radius:12px}
 .total{background:linear-gradient(#ffe07d,#e6a624);color:#111;text-align:center;padding:18px;font-size:27px;font-weight:bold;border-radius:13px;margin:12px}
 button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:bold;cursor:pointer}
@@ -52,7 +56,7 @@ button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:bold;
 <div class="folio" id="folio">—</div>
 <div class="grid">
 <div><small>Fecha del viaje</small><strong id="fecha">—</strong></div>
-<div><small>Salida</small><strong id="hora">—</strong></div>
+<div><small>Salida</small><strong id="hora">—</strong><small id="zona-hora"></small></div>
 <div><small>Origen</small><strong id="origen">—</strong></div>
 <div><small>Destino</small><strong id="destino">—</strong></div>
 <div><small>Asientos</small><strong id="asientos">—</strong></div>
@@ -66,7 +70,10 @@ button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:bold;
 <section class="car">
 <div class="gold"><b>🚘 TU VEHÍCULO</b></div>
 <img id="foto-carro" hidden alt="">
-<p id="encuentro-boleto" hidden></p><strong id="vehiculo">—</strong><p id="conductor-boleto" class="gold"></p>
+<p id="encuentro-boleto" hidden></p>
+<a id="mapa-encuentro" class="encuentro-accion" target="_blank" rel="noopener noreferrer" hidden>Cómo llegar</a>
+<button id="llegada-boleto" type="button" class="encuentro-accion" hidden>Ya llegué</button>
+<p id="estado-llegada" role="status"></p><strong id="vehiculo">—</strong><p id="conductor-boleto" class="gold"></p>
 </section>
 
 <div class="total" id="total">—</div>
@@ -105,7 +112,7 @@ button{border:0;border-radius:13px;padding:15px;font-size:16px;font-weight:bold;
 </div>
 </div>
 
-<script type="module" src="boleto.js?v=20261217-avisos"></script>
+<script type="module" src="boleto.js?v=20261217-llegada"></script>
 <script type="module" src="pwa.js?v=20261206-instalacion"></script></body>
 </html>
 

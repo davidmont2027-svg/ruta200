@@ -53,12 +53,40 @@ function horaPasajero(hora){
  const [h,m]=hora.split(':').map(Number);
  return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');
 }
+function zonaSalida(origen){
+ return origen==='Tepic'?'Hora de Tepic':/^(Mezcales|Las Juntas)/.test(origen)?'Hora de Bahía':'Hora de '+origen;
+}
+function actualizarEncuentro(t){
+ const punto=t.punto_encuentro?.trim();
+ const activo=t.estado==='confirmada';
+ const mapa=$('mapa-encuentro');
+ mapa.hidden=!activo||!punto;
+ if(!mapa.hidden){
+  const consulta=punto.toLowerCase().includes(t.origen.toLowerCase())?punto:punto+', '+t.origen;
+  mapa.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(consulta);
+ }
+ $('llegada-boleto').hidden=!activo;
+ $('estado-llegada').textContent='';
+}
+$('llegada-boleto').onclick=async()=>{
+ if(ticket?.estado!=='confirmada')return;
+ const button=$('llegada-boleto');
+ button.disabled=true;
+ try{
+  const avisado=await rpc('r200_llegue_pasajero',{p_clave:key});
+  $('estado-llegada').textContent=avisado?'Tu llegada quedó registrada en el panel del conductor.':'El aviso se puede registrar desde dos horas antes y hasta dos horas después de la salida, mientras el viaje siga abierto.';
+ }catch{
+  $('estado-llegada').textContent='No se pudo confirmar tu aviso. Revisa tu conexión y vuelve a intentar.';
+ }finally{button.disabled=false;}
+};
 function render(t){
+ actualizarEncuentro(t);
+ $('zona-hora').textContent=zonaSalida(t.origen);
  const cambio=$('aviso-hora-boleto');
  cambio.hidden=!(t.estado==='confirmada'&&t.hora_anterior&&t.hora_anterior!==t.hora);
  cambio.textContent=cambio.hidden?'':'Cambió tu horario. Tu salida ahora es a las '+horaPasajero(t.hora)+' (hora de '+t.origen+'). Antes era a las '+horaPasajero(t.hora_anterior)+'. Tu reservación sigue confirmada.';
  ticket=t;$('encuentro-boleto').hidden=!t.punto_encuentro;$('encuentro-boleto').textContent=t.punto_encuentro?'Punto de encuentro: '+t.punto_encuentro:'';const foto=fotosVehiculos[t.vehiculo_id];const img=$('foto-carro');img.hidden=!foto;if(foto){img.src=foto.src;img.alt=foto.alt;}$('conductor-boleto').textContent='Conductor: '+(t.conductor||'Por confirmar');
- for(const [id,value] of Object.entries({folio:t.folio_corto||'R200-'+t.folio.toUpperCase(),fecha:t.fecha,hora:t.hora+' (hora de '+t.origen+')',origen:t.origen,destino:t.destino,asientos:t.asientos+' lugar(es)',pasajero:t.pasajero,telefono:t.telefono,vehiculo:t.vehiculo,total:'$'+t.total+' MXN'}))$(id).textContent=value;
+ for(const [id,value] of Object.entries({folio:t.folio_corto||'R200-'+t.folio.toUpperCase(),fecha:t.fecha,hora:horaPasajero(t.hora),origen:t.origen,destino:t.destino,asientos:t.asientos+' lugar(es)',pasajero:t.pasajero,telefono:t.telefono,vehiculo:t.vehiculo,total:'$'+t.total+' MXN'}))$(id).textContent=value;
  $('folio').style.fontSize=t.folio_corto?'':'15px';$('folio').style.overflowWrap='anywhere';
  $('confirmacion').textContent=t.estado==='confirmada'?'🎟️ RESERVACIÓN CONFIRMADA':t.estado==='cancelada'?(t.viaje_cancelado?'VIAJE CANCELADO':'RESERVACIÓN CANCELADA'):'AUSENCIA REGISTRADA';
  $('detalle-estado').textContent=t.estado==='cancelada'?(t.viaje_cancelado?'El conductor canceló este viaje.':t.cancelada_por_conductor?'El conductor canceló tu reservación.':'Reservación cancelada.')+(t.motivo_cancelacion?' Motivo: '+t.motivo_cancelacion:''):'Estado verificado en RUTA 200';
@@ -103,7 +131,7 @@ $('descargar-boleto').onclick=()=>{
   add('RUTA 200',52,gold,true);
   add('Kilómetros que nos acercan',28,white);
   add($('confirmacion').textContent.replace('🎟️ ',''),34,gold,true);
-  for(const [label,id] of [['Folio','folio'],['Fecha','fecha'],['Salida','hora'],['Origen','origen'],['Destino','destino'],['Asientos','asientos'],['Pasajero','pasajero'],['Teléfono','telefono'],['Vehículo','vehiculo'],['','conductor-boleto'],['','encuentro-boleto'],['Total','total']]){
+  for(const [label,id] of [['Folio','folio'],['Fecha','fecha'],['Salida','hora'],['','zona-hora'],['Origen','origen'],['Destino','destino'],['Asientos','asientos'],['Pasajero','pasajero'],['Teléfono','telefono'],['Vehículo','vehiculo'],['','conductor-boleto'],['','encuentro-boleto'],['Total','total']]){
    const value=$(id).textContent;
    if(value)add(label?label+': '+value:value,30,white);
   }

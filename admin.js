@@ -329,9 +329,27 @@ function tripPassengerList(h){
     ?await call('r200_cierre_viaje',{p_horario:h.id}):null;
    const cambio=!h.cancelado_at&&!closure
     ?await call('r200_aviso_cambio_hora',{p_horario:h.id}).catch(()=>null):null;
+   const llegadas=await call('r200_llegadas_pasajeros',{p_horario:h.id}).catch(()=>[]);
    list.replaceChildren();
    if(cambio?.reservas.length)list.append(p('Horario actualizado · '+horaVisible(cambio.anterior)+' → '+horaVisible(cambio.nueva)+' (hora de '+h.origen+').'));
    if(closure?.finalizado)list.append(p('Viaje completado'));
+   if(!h.cancelado_at&&!closure?.finalizado&&Math.abs(salidaInstante(h)-Date.now())<=2*3600000&&passengers.some(person=>person.estado==='confirmada')){
+    const arrived=document.createElement('button');arrived.type='button';arrived.textContent='Ya llegué';
+    const links=document.createElement('div');links.hidden=true;
+    arrived.setAttribute('aria-expanded','false');
+    arrived.onclick=()=>{links.hidden=!links.hidden;arrived.setAttribute('aria-expanded',String(!links.hidden));};
+    const used=new Set();
+    for(const person of passengers){
+     const phone=numeroWhatsApp(person.telefono);
+     if(person.estado!=='confirmada'||!phone||used.has(phone))continue;
+     used.add(phone);
+     const text='Hola, soy tu conductor de RUTA 200. Ya llegué '+(h.punto_encuentro?'a '+h.punto_encuentro:'al punto de encuentro')+'. Viaje '+h.origen+' → '+h.destino+' de las '+horaVisible(h.hora_salida)+' (hora de '+h.origen+').';
+     const link=document.createElement('a');link.href='https://wa.me/'+phone+'?text='+encodeURIComponent(text);
+     link.target='_blank';link.rel='noopener noreferrer';link.textContent='Avisar a '+person.nombre+' por WhatsApp';
+     links.append(p(''));links.lastChild.append(link);
+    }
+    if(used.size)list.append(arrived,links);
+   }
    if(!passengers.length)list.append(p('Esta salida todavía no tiene reservaciones activas.'));
    for(const person of passengers){
     const row=document.createElement('div');row.className='viajero';
@@ -339,6 +357,7 @@ function tripPassengerList(h){
     row.append(name,p(person.asientos+(Number(person.asientos)===1?' asiento':' asientos')+' · '+(person.estado==='ausente'?'Ausencia registrada':'Reservación confirmada')));
     const phone=String(person.telefono||'').replace(/\D/g,'');
     row.append(p('Teléfono: '+(phone||'No disponible')));
+    if(llegadas.includes(person.id))row.append(p('Ya llegó al punto de encuentro'));
     const contacts=contactosPasajero(phone,person.nombre,h,person.estado,null,cambio?.reservas.includes(person.id)?cambio:null);if(contacts)row.append(contacts);
     if(person.id&&person.estado==='confirmada'&&salidaInstante(h)>Date.now())row.append(botonCancelarReserva(person.id,person.nombre,phone,h));
     if(closure){
