@@ -1,0 +1,63 @@
+/* Decoración de temporada para las pantallas públicas y de operación. */
+.ruta-navidad {
+  --navidad-verde: #103b2b;
+  --navidad-rojo: #8b2038;
+  --navidad-oro: #ffdc80;
+  --navidad-franja: repeating-linear-gradient(130deg, #98263c 0 12px, #fff4dc 12px 17px, #1e6547 17px 29px, #fff4dc 29px 34px);
+}
+.ruta-navidad body::before {
+  display: block;
+  height: 9px;
+  background: var(--navidad-franja);
+  content: "";
+}
+.mensaje-navidad { display: none; }
+.ruta-navidad .mensaje-navidad {
+  display: block;
+  box-sizing: border-box;
+  margin: 0;
+  padding: .65rem .9rem;
+  border-bottom: 1px solid #d4aa5a;
+  background: linear-gradient(107deg, #561327, #8b2038 45%, #561327);
+  color: #fff4d6;
+  text-align: center;
+  font: 700 clamp(.88rem, 2.7vw, 1.12rem)/1.45 system-ui, sans-serif;
+  letter-spacing: .025em;
+}
+.ruta-navidad .mensaje-navidad span {
+  padding-inline: .35em;
+  color: var(--navidad-oro);
+}
+.ruta-navidad :is(.topbar, .operation-header, .ticket header) {
+  background: radial-gradient(ellipse at 85% 0, #296947, transparent 63%), linear-gradient(115deg, #133e2e, #0b281e);
+  border-bottom: 2px solid #d4aa5a;
+}
+.ruta-navidad .operation-header .header-copy {
+  position: relative;
+  isolation: isolate;
+}
+.ruta-navidad .operation-header .header-copy::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: -1;
+  width: 40%;
+  background: radial-gradient(circle, #ffe5a73d 0 2px, transparent 3px) 0 0 / 27px 27px;
+  mask-image: linear-gradient(90deg, transparent, #000);
+  pointer-events: none;
+  content: "";
+}
+.ruta-navidad :is(.hero-cta, .driver-entry, .driver-hero, #llegada-boleto) {
+  background: #a92642;
+  color: #fff8ed;
+  border: 1px solid #e8bd67;
+}
+.ruta-navidad :is(.hero-cta, .driver-entry, .driver-hero, #llegada-boleto):hover {
+  background: #7b1830;
+  color: #fff8ed;
+}
+.ruta-navidad .ticket { border-color: #e8bd67; }
+.ruta-navidad .ticket .confirm { background: #862038; color: #fff8ed; }
+.ruta-navidad .panel { border-top: 3px solid #b48a44; }
+@media (forced-colors: active) {
+  .ruta-navidad .mensaje-navidad { border: 1px solid CanvasText; }
+}
