@@ -7,12 +7,13 @@ if (audio && boton && document.documentElement.classList.contains('ruta-navidad'
       if (error.name !== 'AbortError') boton.textContent = inicio;
     });
   }
+  const gestos = ['pointerup', 'touchend', 'click'];
   function primerToque(evento) {
-    if (evento.target.closest('button, a, video, audio, summary')) return;
+    if (boton.contains(evento.target) || !audio.paused) return;
     tocar();
   }
   audio.onplaying = () => {
-    document.removeEventListener('click', primerToque);
+    for (const gesto of gestos) document.removeEventListener(gesto, primerToque, true);
     boton.textContent = 'Pausar música';
   };
   audio.onpause = () => { boton.textContent = inicio; };
@@ -22,7 +23,12 @@ if (audio && boton && document.documentElement.classList.contains('ruta-navidad'
     if (audio.paused) tocar();
     else audio.pause();
   };
-  document.addEventListener('click', primerToque);
+  for (const gesto of gestos) {
+    document.addEventListener(gesto, primerToque, {capture:true, passive:true});
+  }
+  document.addEventListener('play', evento => {
+    if (evento.target instanceof HTMLVideoElement) audio.pause();
+  }, true);
   window.addEventListener('pagehide', () => audio.pause());
   if (!document.hidden) tocar();
 }
