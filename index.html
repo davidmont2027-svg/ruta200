@@ -7,7 +7,7 @@
 <meta name="description" content="Viaja entre Tepic y Mezcales con RUTA 200. Consulta salidas y reserva tu asiento desde $250 MXN. Pago antes de abordar.">
 <meta name="theme-color" content="#12120f">
 <link rel="stylesheet" href="portada.css?v=20261205-buscador">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/ruta200-apple-180.png"><meta name="apple-mobile-web-app-title" content="RUTA 200"><link rel="stylesheet" href="pwa.css?v=20261116-1"><link rel="stylesheet" href="navidad.css?v=20261217"><script src="navidad.js?v=20261217"></script><link rel="stylesheet" href="navidad-portada.css?v=20261217-posada"><style>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/ruta200-apple-180.png"><meta name="apple-mobile-web-app-title" content="RUTA 200"><link rel="stylesheet" href="pwa.css?v=20261116-1"><link rel="stylesheet" href="navidad.css?v=20261217"><script src="navidad.js?v=20261217"></script><link rel="stylesheet" href="navidad-portada.css?v=20261217-posada-foto"><style>
 .posada-portada { display:none }
 .ruta-navidad .posada-portada { display:block; width:min(100%,440px); margin:auto; min-width:0 }
 .ruta-navidad .posada-portada .posada-arte { bottom:0 }
@@ -40,14 +40,12 @@
 <a class="whatsapp" href="https://wa.me/523348455057" target="_blank" rel="noopener">Atención por WhatsApp <span aria-hidden="true">→</span></a>
 </div>
 <div class="posada-portada">
-<div class="navidad-escena">
-  <div class="posada-arte" role="img" aria-label="Dos niños festejan en una posada con una piñata"><span class="navidad-estrella" style="--x:9%;--y:17%;--size:1.3rem;--delay:0s">✦</span><span class="navidad-estrella" style="--x:23%;--y:33%;--size:0.9rem;--delay:-1s">✦</span><span class="navidad-estrella" style="--x:37%;--y:12%;--size:1.45rem;--delay:-2.2s">✦</span><span class="navidad-estrella" style="--x:54%;--y:19%;--size:1.15rem;--delay:-0.8s">✦</span><span class="navidad-estrella" style="--x:71%;--y:12%;--size:2.1rem;--delay:-1.9s">✦</span><span class="navidad-estrella" style="--x:88%;--y:25%;--size:1.2rem;--delay:-2.8s">✦</span><span class="navidad-estrella" style="--x:78%;--y:48%;--size:1rem;--delay:-1.3s">✦</span><span class="navidad-estrella" style="--x:12%;--y:54%;--size:1.15rem;--delay:-2.6s">✦</span><span class="navidad-estrella" style="--x:92%;--y:54%;--size:0.7rem;--delay:-1.5s">✦</span>
-   <span class="posada-pinata">🪅</span>
-   <span class="posada-nino posada-nino-izq"><span class="posada-palo"></span><span class="posada-cara">🧒🏽</span></span>
-   <span class="posada-nino posada-nino-der"><span class="posada-cara">👧🏻</span></span>
-  </div>
+<div class="fiesta-ruta">
+  <img src="posada.webp" width="960" height="480" alt="Dos niños celebran una posada con una piñata de estrella">
+  <span aria-hidden="true">✦</span><span aria-hidden="true">✦</span><span aria-hidden="true">✦</span>
 </div>
-<button type="button" id="silenciar-navidad" hidden style="display:none">Silenciar música</button>
+<button type="button" id="musica-posada">♫ Escuchar villancico</button>
+<audio id="audio-posada" preload="none" src="villancico.mp3"></audio>
 </div>
 </div></div>
 </section>
@@ -70,4 +68,4 @@
 <footer><div class="wrap footer-inner"><a class="logo" href="./"><span><strong>RUTA 200</strong><small>Kilómetros que nos acercan</small></span></a><p>Tepic ⇄ Mezcales</p><a href="admin.html">Acceso de conductores</a></div></footer>
 <script src="estreno.js?v=20261209-cuenta-regresiva" defer></script>
 <script src="tutorial.js?v=20261120-1" defer></script>
-<script type="module" src="pwa.js?v=20261206-instalacion"></script><script type="module" src="navidad-musica.js?v=20261217-campanas"></script></body></html>
+<script type="module" src="pwa.js?v=20261206-instalacion"></script><script type="module" src="navidad-musica.js?v=20261217-posada-mp3"></script></body></html>
