@@ -1,34 +1,24 @@
 const audio = document.getElementById('audio-posada');
-const boton = document.getElementById('musica-posada');
-if (audio && boton && document.documentElement.classList.contains('ruta-navidad')) {
-  const inicio = '♫ Escuchar villancico';
-  function tocar() {
-    audio.play().catch(error => {
-      if (error.name !== 'AbortError') boton.textContent = inicio;
-    });
-  }
+if (audio && document.documentElement.classList.contains('ruta-navidad')) {
   const gestos = ['pointerup', 'touchend', 'click'];
-  function primerToque(evento) {
-    if (boton.contains(evento.target) || !audio.paused) return;
-    tocar();
+  function tocar() {
+    if (!audio.paused || document.hidden) return;
+    // Si se bloquea el inicio automático, queda disponible el primer toque.
+    audio.play().catch(() => {});
   }
-  audio.onplaying = () => {
-    for (const gesto of gestos) document.removeEventListener(gesto, primerToque, true);
-    boton.textContent = 'Pausar música';
-  };
-  audio.onpause = () => { boton.textContent = inicio; };
-  audio.onerror = () => { boton.textContent = 'Reintentar música'; };
-  boton.onclick = () => {
-    if (audio.error) audio.load();
-    if (audio.paused) tocar();
-    else audio.pause();
-  };
+  function retirarGestos() {
+    for (const gesto of gestos) document.removeEventListener(gesto, tocar, true);
+  }
+  audio.addEventListener('playing', retirarGestos, {once:true});
   for (const gesto of gestos) {
-    document.addEventListener(gesto, primerToque, {capture:true, passive:true});
+    document.addEventListener(gesto, tocar, {capture:true, passive:true});
   }
   document.addEventListener('play', evento => {
-    if (evento.target instanceof HTMLVideoElement) audio.pause();
+    if (evento.target instanceof HTMLVideoElement) {
+      retirarGestos();
+      audio.pause();
+    }
   }, true);
   window.addEventListener('pagehide', () => audio.pause());
-  if (!document.hidden) tocar();
+  tocar();
 }

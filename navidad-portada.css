@@ -101,5 +101,4 @@
 .fiesta-ruta span {position:absolute;top:9%;left:32%;color:#ffe68c;text-shadow:0 0 8px gold;animation:navidad-titilar 2s infinite alternate}
 .fiesta-ruta span:nth-of-type(2) {left:71%;animation-delay:-1s}
 .fiesta-ruta span:last-child {left:60%;top:64%;animation-delay:-.5s}
-#musica-posada {display:block;margin:8px auto;padding:12px 20px;border:1px solid #eac771;background:#702036;color:#fff7df;font:700 1rem system-ui;border-radius:24px;cursor:pointer}
 @media(prefers-reduced-motion:reduce){.fiesta-ruta span{animation:none}}
