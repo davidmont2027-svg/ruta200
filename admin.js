@@ -1,3 +1,4 @@
+import {trackingControls,stopTracking} from './rastreo-conductor.js';
 import {datosRuta,claveRuta,nombreRuta,rutas,tarifaRuta} from './rutas.js?v=20261209-tarifa';
 import {setupPaquetes} from './paquetes-panel.js';
 import {setupOperatorPasskeys} from './operator-passkeys.js?v=20261119-compacta1';
@@ -361,8 +362,16 @@ function tripPassengerList(h){
     }
     list.append(row);
    }
+   if(closure&&!closure.finalizado){
+    try {
+     if(await call('r200_rastreo_conductor',{p_horario:h.id,p_accion:'ver'}))list.append(trackingControls(h.id,call));
+    }catch(error){ console.warn('No se pudo consultar el rastreo',error.message); }
+   }
    if(closure&&!closure.finalizado)list.append(closureAction('Finalizar viaje',async()=>{
-    if(confirm('¿Confirma que el viaje ya terminó?'))await call('r200_cierre_viaje',{p_horario:h.id,p_accion:'finalizar'});
+    if(confirm('¿Confirma que el viaje ya terminó?')){
+     await call('r200_cierre_viaje',{p_horario:h.id,p_accion:'finalizar'});
+     await stopTracking(h.id,call).catch(()=>{});
+    }
    }));
    function closureAction(label,work){
     const control=document.createElement('button');control.type='button';control.textContent=label;

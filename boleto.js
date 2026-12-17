@@ -1,3 +1,4 @@
+import {setupTripSharing} from './rastreo-boleto.js';
 import {rpc,saveTicket,ticketLink} from './r200.js';
 import {fotosVehiculos} from './vehiculos.js';
 const $=id=>document.getElementById(id),key=location.hash.slice(1);let ticket,busy=false;
@@ -65,6 +66,7 @@ async function load(){
  if(!/^[a-f0-9]{64}$/.test(key)){message($('estado-boleto'),'Este enlace no contiene una reservación verificable. Vuelve al inicio para reservar.',true);return;}
  try{render(await rpc('r200_boleto',{p_clave:key}));void checkReview();}catch(e){message($('estado-boleto'),e.message+' Si acabas de reservar y hubo un problema de conexión, pulsa Actualizar boleto.',true);}
 }
+setupTripSharing(key,$('compartir'));
 $('actualizar-boleto').onclick=load;
 $('cancelar').onclick=async()=>{if(busy||!ticket||!confirm('¿Cancelar esta reservación y liberar tus '+ticket.asientos+' asiento(s)?'))return;busy=true;$('cancelar').disabled=true;try{render(await rpc('r200_cancelar',{p_clave:key}));}catch(e){message($('estado-boleto'),e.message,true);}finally{busy=false;}};
 $('compartir').onclick=()=>{if(!ticket)return;const text='🎟️ RUTA 200\n'+ticket.pasajero+'\n'+ticket.origen+' → '+ticket.destino+'\n'+ticket.fecha+' · '+ticket.hora+' (hora de '+ticket.origen+')\n'+ticket.asientos+' asiento(s) · $'+ticket.total+' MXN\nEstado: '+ticket.estado+(ticket.punto_encuentro?'\nEncuentro: '+ticket.punto_encuentro:'')+'\nVehículo: '+ticket.vehiculo+'\nEnlace privado: '+ticketLink(key);window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');};
