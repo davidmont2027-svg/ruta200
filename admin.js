@@ -163,7 +163,7 @@ function showMaintenance(error){
  for(const id of ['horarios-proximos','horarios-pasados','horarios-cancelados','jornada-proxima-contenido','conteo-boletos','reservaciones','pasajeros','flota','conductor'])$(id).replaceChildren();
  message($('status'),'');return true;
 }
-async function mutate(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn();await load(true);}catch(e){if(!showMaintenance(e))message($('status'),e.message,true);}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}}
+async function mutate(fn){if(busy)return;busy=true;for(const b of document.querySelectorAll('button'))b.disabled=true;try{await fn();await load(true);return true;}catch(e){if(!showMaintenance(e))message($('status'),e.message,true);}finally{busy=false;for(const b of document.querySelectorAll('button'))b.disabled=false;}}
 async function load(force=false){
  if(loading&&!force)return;loading=true;const version=++versionPanel;
  try{const next=await call('r200_panel');if(version!==versionPanel)return;const changed=JSON.stringify(next)!==JSON.stringify(data)||fechaVista!==today('Tepic')+today('Mezcales');data=next;paquetes.sync();$('registro-pasajeros').hidden=!data.administrador;void actualizarTransferencias();$('mantenimiento-panel').hidden=true;$('login-panel').hidden=true;$('panel').hidden=false;$('crear-panel').hidden=!data.conductores.length;if(changed)render();else renderJornada();avisos.updateReservations(data.reservaciones);void avisos.start();enviarDiagnosticoGuardado();message($('status'),'Panel actualizado · '+(data.administrador?'Administrador':'Conductor'));}
@@ -327,7 +327,10 @@ function tripPassengerList(h){
    if(!Array.isArray(passengers))throw new Error('No se pudo consultar esta salida.');
    const closure=salidaInstante(h)<=Date.now()&&!h.cancelado_at
     ?await call('r200_cierre_viaje',{p_horario:h.id}):null;
+   const cambio=!h.cancelado_at&&!closure
+    ?await call('r200_aviso_cambio_hora',{p_horario:h.id}).catch(()=>null):null;
    list.replaceChildren();
+   if(cambio?.reservas.length)list.append(p('Horario actualizado · '+horaVisible(cambio.anterior)+' → '+horaVisible(cambio.nueva)+' (hora de '+h.origen+').'));
    if(closure?.finalizado)list.append(p('Viaje completado'));
    if(!passengers.length)list.append(p('Esta salida todavía no tiene reservaciones activas.'));
    for(const person of passengers){
@@ -336,7 +339,7 @@ function tripPassengerList(h){
     row.append(name,p(person.asientos+(Number(person.asientos)===1?' asiento':' asientos')+' · '+(person.estado==='ausente'?'Ausencia registrada':'Reservación confirmada')));
     const phone=String(person.telefono||'').replace(/\D/g,'');
     row.append(p('Teléfono: '+(phone||'No disponible')));
-    const contacts=contactosPasajero(phone,person.nombre,h,person.estado);if(contacts)row.append(contacts);
+    const contacts=contactosPasajero(phone,person.nombre,h,person.estado,null,cambio?.reservas.includes(person.id)?cambio:null);if(contacts)row.append(contacts);
     if(person.id&&person.estado==='confirmada'&&salidaInstante(h)>Date.now())row.append(botonCancelarReserva(person.id,person.nombre,phone,h));
     if(closure){
      const record=closure.pasajeros.find(item=>item.id===person.id);
@@ -437,7 +440,7 @@ async function cancelarReserva(id,nombre,international,trip,folio){
  message($('status'),'Reservación cancelada y lugares liberados.');
  if(international)location.assign(enlaceCancelacionWhatsApp(international,nombre,trip,boleto.folio||folio));
 }
-function contactosPasajero(phone,name='pasajero',trip=null,status='',cancelacion=null){
+function contactosPasajero(phone,name='pasajero',trip=null,status='',cancelacion=null,cambio=null){
  const international=numeroWhatsApp(phone);
  if(!international)return null;
  const links=document.createElement('div');links.className='contacto-viajero';
@@ -450,6 +453,15 @@ function contactosPasajero(phone,name='pasajero',trip=null,status='',cancelacion
    +(trip.punto_encuentro?'\nPunto de encuentro: '+trip.punto_encuentro+'.':'')
    +'\nTen tu boleto a la mano. ¡Buen viaje!';
   options.push(['Enviar recordatorio por WhatsApp',whatsapp+'?text='+encodeURIComponent(text),'contacto-whatsapp.svg']);
+ }
+ if(cambio&&status==='confirmada'){
+  const text='Hola, '+name+'. Cambió tu horario de RUTA 200.\n'
+   +trip.origen+' → '+trip.destino+' · '+fechaVisible(trip.fecha)+'\n'
+   +'Hora anterior: '+horaVisible(cambio.anterior)+'\n'
+   +'Nueva salida: '+horaVisible(cambio.nueva)+' (hora de '+trip.origen+').'
+   +(trip.punto_encuentro?'\nPunto de encuentro: '+trip.punto_encuentro+'.':'')
+   +'\nTu reservación sigue confirmada. Si necesitas ayuda, responde a este mensaje.';
+  options.push(['Avisar cambio por WhatsApp',whatsapp+'?text='+encodeURIComponent(text),'contacto-whatsapp.svg']);
  }
  if(cancelacion)options.push(['Avisar cancelación por WhatsApp',enlaceCancelacionWhatsApp(international,name,trip,cancelacion.folio),'contacto-whatsapp.svg']);
  for(const [label,href,icon] of options){
@@ -735,18 +747,18 @@ function cambiarHora(h){
   dialog.onclose=()=>dialog.remove();
   const count=Number(h.cupos_ocupados);
   dialog.append(p(h.fecha.split('-').reverse().join('/')+' · '+h.origen+' → '+h.destino+' · '+horaVisible(h.hora_salida)),label);
-  if(count)dialog.append(p('Hay '+count+' asiento(s) reservado(s). Avisa a los pasajeros antes de guardar. No se envía un aviso automático.'));
+  if(count)dialog.append(p('Hay '+count+' asiento(s) reservado(s). Después de guardar, abre Ver pasajeros para avisarles por WhatsApp.'));
   dialog.append(save,back);document.body.append(dialog);dialog.showModal();
   save.onclick=()=>{
    if(busy||!input.reportValidity())return;
    const next=input.value;
    if(next===h.hora_salida.slice(0,5))return dialog.close();
-   if(!confirm('¿Cambiar de '+horaVisible(h.hora_salida)+' a '+horaVisible(next)+'?'+(count?' Confirma que ya avisaste a todos los pasajeros.':'')))return;
+   if(!confirm('¿Cambiar de '+horaVisible(h.hora_salida)+' a '+horaVisible(next)+'?'+(count?' Las reservaciones se conservarán.':'')))return;
    dialog.close();
    void mutate(async()=>{
     await call('r200_cambiar_hora',{p_horario:h.id,p_actual:h.hora_salida,p_nueva:next,p_ocupados:count});
     message($('status'),'Hora actualizada a las '+horaVisible(next)+'. Se conservaron las reservas.');
-   });
+   }).then(saved=>{if(saved){const detalles=$('pasajeros-salida-'+h.id);if(detalles)detalles.open=true;}});
   };
  };
  return button;

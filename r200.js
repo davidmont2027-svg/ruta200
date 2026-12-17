@@ -22,6 +22,6 @@ export function ticketLink(key){return new URL('boleto.html#'+key,location.href)
 export function saveTicket(key,ticket){
  const stored=readLocal('r200-tickets',[]);
  const tickets=(Array.isArray(stored)?stored:[]).filter(t=>t&&t.key!==key);
- return saveLocal('r200-tickets',[{key,folio:ticket.folio,fecha:ticket.fecha},...tickets].slice(0,30));
+ return saveLocal('r200-tickets',[{key,folio:ticket.folio_corto||ticket.folio,fecha:ticket.fecha,origen:ticket.origen,destino:ticket.destino},...tickets].slice(0,30));
 }
 export function message(el,text,error=false){el.textContent=text;el.style.color=error?'#ffb6b6':'#f3d58c';}

@@ -49,7 +49,14 @@ $('pago-copiar').onclick=async()=>{
  try{await navigator.clipboard.writeText(pago.cuenta.clabe);message($('pago-mensaje'),'CLABE copiada.');}
  catch{message($('pago-mensaje'),'Puedes copiar la CLABE seleccionando los 18 dígitos.',true);}
 };
+function horaPasajero(hora){
+ const [h,m]=hora.split(':').map(Number);
+ return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');
+}
 function render(t){
+ const cambio=$('aviso-hora-boleto');
+ cambio.hidden=!(t.estado==='confirmada'&&t.hora_anterior&&t.hora_anterior!==t.hora);
+ cambio.textContent=cambio.hidden?'':'Cambió tu horario. Tu salida ahora es a las '+horaPasajero(t.hora)+' (hora de '+t.origen+'). Antes era a las '+horaPasajero(t.hora_anterior)+'. Tu reservación sigue confirmada.';
  ticket=t;$('encuentro-boleto').hidden=!t.punto_encuentro;$('encuentro-boleto').textContent=t.punto_encuentro?'Punto de encuentro: '+t.punto_encuentro:'';const foto=fotosVehiculos[t.vehiculo_id];const img=$('foto-carro');img.hidden=!foto;if(foto){img.src=foto.src;img.alt=foto.alt;}$('conductor-boleto').textContent='Conductor: '+(t.conductor||'Por confirmar');
  for(const [id,value] of Object.entries({folio:t.folio_corto||'R200-'+t.folio.toUpperCase(),fecha:t.fecha,hora:t.hora+' (hora de '+t.origen+')',origen:t.origen,destino:t.destino,asientos:t.asientos+' lugar(es)',pasajero:t.pasajero,telefono:t.telefono,vehiculo:t.vehiculo,total:'$'+t.total+' MXN'}))$(id).textContent=value;
  $('folio').style.fontSize=t.folio_corto?'':'15px';$('folio').style.overflowWrap='anywhere';
