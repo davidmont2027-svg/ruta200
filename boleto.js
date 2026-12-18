@@ -104,6 +104,8 @@ $('llegada-boleto').onclick=async()=>{
 function render(t){
  actualizarEncuentro(t);
  $('zona-hora').textContent=zonaSalida(t.origen);
+ $('modalidad-boleto-fila').hidden=!t.modalidad;
+ $('modalidad-boleto').textContent=t.modalidad==='media'?'Media autopista':t.modalidad==='libre'?'Carretera libre':'';
  const cambio=$('aviso-hora-boleto');
  cambio.hidden=!(t.estado==='confirmada'&&t.hora_anterior&&t.hora_anterior!==t.hora);
  cambio.textContent=cambio.hidden?'':'Cambió tu horario. Tu salida ahora es a las '+horaPasajero(t.hora)+' (hora de '+t.origen+'). Antes era a las '+horaPasajero(t.hora_anterior)+'. Tu reservación sigue confirmada.';
@@ -153,7 +155,7 @@ $('descargar-boleto').onclick=()=>{
   add('RUTA 200',52,gold,true);
   add('Kilómetros que nos acercan',28,white);
   add($('confirmacion').textContent.replace('🎟️ ',''),34,gold,true);
-  for(const [label,id] of [['Folio','folio'],['Fecha','fecha'],['Salida','hora'],['','zona-hora'],['Origen','origen'],['Destino','destino'],['Asientos','asientos'],['Pasajero','pasajero'],['Teléfono','telefono'],['Vehículo','vehiculo'],['','conductor-boleto'],['','encuentro-boleto'],['Total','total']]){
+  for(const [label,id] of [['Folio','folio'],['Fecha','fecha'],['Salida','hora'],['','zona-hora'],['Origen','origen'],['Destino','destino'],['Carretera','modalidad-boleto'],['Asientos','asientos'],['Pasajero','pasajero'],['Teléfono','telefono'],['Vehículo','vehiculo'],['','conductor-boleto'],['','encuentro-boleto'],['Total','total']]){
    const value=$(id).textContent;
    if(value)add(label?label+': '+value:value,30,white);
   }
