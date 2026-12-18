@@ -15,6 +15,14 @@ let preferredHour=/^\d{2}:\d{2}(?::\d{2})?$/.test(selection.get('hora')||'') ? s
 let trips=[],loading=false,busy=false,version=0,accessReady=false;
 const routeKey=()=>route.value==='ida'?'Tepic':route.value==='vuelta'?'Mezcales':claveRuta(route.value);
 const origin=()=>datosRuta(routeKey()).origen;
+const aplicaModalidad=()=>['Tepic','Mezcales'].includes(routeKey());
+const modalidad=()=>aplicaModalidad()?document.querySelector('input[name="modalidad"]:checked')?.value||'todas':'todas';
+const nombreModalidad=t=>t.modalidad==='media'?'Media autopista':t.modalidad==='libre'?'Carretera libre':aplicaModalidad()?'Carretera por confirmar':'';
+const claveSalida=t=>t.hora+(t.modalidad?'|'+t.modalidad:'');
+const filtrados=()=>trips.filter(t=>modalidad()==='todas'||t.modalidad===modalidad());
+const seleccionados=()=>filtrados().filter(t=>claveSalida(t)===departure.value);
+const precio=t=>Number(t?.tarifa_asiento)||tarifaRuta(routeKey());
+function mostrarModalidades(){ $('modalidad-reserva').hidden=!aplicaModalidad(); }
 const preview=$('vista-previa-salidas'), previewList=$('vista-previa-lista'), previewStatus=$('vista-previa-estado');
 preview.ontoggle=()=>{if(preview.open&&!loading)void load();};
 function renderAvailableDepartures(groups){
@@ -23,8 +31,8 @@ function renderAvailableDepartures(groups){
   const available=items.reduce((total,trip)=>total+Math.max(0,Number(trip.disponibles)||0),0);
   if(!available)continue;
   const row=document.createElement('li');
-  const [hours,minutes]=hour.split(':');const number=Number(hours);
-  row.textContent=(number%12||12)+':'+minutes+(number<12?' a. m.':' p. m.')+' · '+available+(available===1?' lugar disponible':' lugares disponibles');
+  const [hours,minutes]=items[0].hora.split(':');const number=Number(hours);
+  row.textContent=(number%12||12)+':'+minutes+(number<12?' a. m.':' p. m.')+' · '+(nombreModalidad(items[0])?nombreModalidad(items[0])+' · ':'')+'$'+precio(items[0])+' · '+available+(available===1?' lugar disponible':' lugares disponibles');
   previewList.append(row);
  }
  previewList.hidden=!previewList.children.length;
@@ -79,18 +87,16 @@ $('cerrar-pasajero').onclick=async()=>{if(busy)return;busy=true;try{await passen
 function options(){
  const requested=preferredHour;
  const previous=requested||departure.value;preferredHour='';departure.replaceChildren();
- const groups=new Map();for(const t of trips){if(!groups.has(t.hora))groups.set(t.hora,[]);groups.get(t.hora).push(t);}
+ const groups=new Map();for(const t of filtrados()){const k=claveSalida(t);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(t);}
  renderAvailableDepartures(groups);
- for(const [hour,items] of groups){const o=document.createElement('option');o.value=hour;const available=items.reduce((a,t)=>a+t.disponibles,0);o.textContent=hour+' — '+available+' lugar(es) disponible(s)';o.disabled=!items.some(t=>t.disponibles>=Number(seats.value));departure.append(o);}
+ for(const [hour,items] of groups){const o=document.createElement('option');o.value=hour;const available=items.reduce((a,t)=>a+t.disponibles,0);o.textContent=items[0].hora+' — '+(nombreModalidad(items[0])?nombreModalidad(items[0])+' · ':'')+'$'+precio(items[0])+' · '+available+' lugar(es)';o.disabled=!items.some(t=>t.disponibles>=Number(seats.value));departure.append(o);}
  if([...departure.options].some(o=>o.value===previous&&!o.disabled))departure.value=previous;
- else departure.value=requested?'':([...departure.options].find(o=>!o.disabled)?.value||'');
+ else if(requested){const match=[...departure.options].filter(o=>!o.disabled&&o.value.split('|')[0]===requested.slice(0,5));departure.value=match.length===1?match[0].value:'';}
+ else departure.value=previous?'':([...departure.options].find(o=>!o.disabled)?.value||'');
  button.disabled=busy||loading||!departure.value;
- if(!trips.length)message(status,'No hay salidas publicadas para esta fecha y recorrido. Consulta otra fecha o atención al cliente.');
+ if(!filtrados().length)message(status,'No hay salidas publicadas para esta fecha y recorrido. Consulta otra fecha o atención al cliente.');
  else if(!departure.value)message(status,requested?'La salida elegida ya no tiene espacio para tu grupo. Elige otro horario o fecha.':'No hay un vehículo con esa cantidad de lugares. Prueba con menos asientos u otra fecha.');
  else message(status,'Hora local de '+origin()+'. Disponibilidad sujeta a confirmación al reservar.');
- const tarifa=tarifaRuta(routeKey());
- $('tarifa-reserva').textContent='$'+tarifa+' MXN por asiento · Pago antes de abordar';
- $('total').textContent='$'+Number(seats.value)*tarifa+' MXN';
  renderTripCards();
 }
 function updateSummary(){
@@ -100,8 +106,14 @@ function updateSummary(){
  const hour=departure.value;
  if(loading)$('resumen-hora').textContent='Consultando…';
  else if(!hour)$('resumen-hora').textContent='Sin salida disponible';
- else{const [h,min]=hour.split(':');const n=Number(h);$('resumen-hora').textContent=(n%12||12)+(min==='00'?'':':'+min)+' '+(n<12?'a. m.':'p. m.')+' · '+origin();}
- const eligible=loading||!hour?[]:trips.filter(trip=>trip.hora===hour&&Number(trip.disponibles)>=Number(seats.value));
+ else{const [h,min]=hour.split('|')[0].split(':');const n=Number(h);$('resumen-hora').textContent=(n%12||12)+(min==='00'?'':':'+min)+' '+(n<12?'a. m.':'p. m.')+' · '+origin();}
+ const eligible=loading||!hour?[]:seleccionados().filter(trip=>Number(trip.disponibles)>=Number(seats.value));
+ const elegido=eligible[0];
+ const tarifa=elegido?precio(elegido):null;
+ $('tarifa-reserva').textContent=tarifa?'$'+tarifa+' MXN por asiento · Pago antes de abordar':aplicaModalidad()?(modalidad()==='media'?'$300':modalidad()==='libre'?'$250':'$250 – $300')+' MXN por asiento · Pago antes de abordar':'$'+tarifaRuta(routeKey())+' MXN por asiento · Pago antes de abordar';
+ $('total').textContent=tarifa?'$'+Number(seats.value)*tarifa+' MXN':'—';
+ $('resumen-modalidad-fila').hidden=!elegido||!aplicaModalidad();
+ $('resumen-modalidad').textContent=elegido?nombreModalidad(elegido):'';
  const points=new Set(eligible.map(trip=>String(trip.punto_encuentro||'').trim()));
  const point=points.size===1?[...points][0]:'';
  $('resumen-encuentro-fila').hidden=!eligible.length;
@@ -116,24 +128,24 @@ $('nombre').oninput=updateSummary;
 function renderTripCards(){
  updateSummary();
  const list=$('carros-horario');list.replaceChildren();
- const selected=trips.filter(t=>!departure.value||t.hora===departure.value);
+ const selected=filtrados().filter(t=>!departure.value||claveSalida(t)===departure.value);
  for(const trip of selected){const card=document.createElement('article');card.className='carro-horario';
   const photo=fotosVehiculos[trip.vehiculo_id];if(photo){const img=document.createElement('img');img.src=photo.src;img.alt=photo.alt;card.append(img);}
   const title=document.createElement('strong');title.textContent=trip.conductor||'Conductor por confirmar';
   const car=document.createElement('p');car.textContent=trip.vehiculo||'Vehículo asignado';
-  const details=document.createElement('p');details.textContent=trip.hora+' (hora de '+origin()+') · '+trip.disponibles+' lugar(es)';
+  const details=document.createElement('p');details.textContent=trip.hora+' (hora de '+origin()+') · '+trip.disponibles+' lugar(es) · '+(nombreModalidad(trip)?nombreModalidad(trip)+' · ':'')+'$'+precio(trip)+' MXN/asiento';
   card.append(title,car,details);if(trip.punto_encuentro){const point=document.createElement('p');point.textContent='Encuentro: '+trip.punto_encuentro;card.append(point);}list.append(card);
  }
  if(selected.length){const note=document.createElement('p');note.className='muted';note.textContent='Elige tu horario. El carro se asigna al confirmar, según los lugares disponibles.';list.append(note);}
 }
-departure.onchange=renderTripCards;
+departure.onchange=()=>{button.disabled=busy||loading||!departure.value;renderTripCards();};
 async function load(){
  if(busy||!accessReady)return;const current=++version;loading=true;button.disabled=true;
  date.min=today(origin());if(!date.value||date.value<date.min)date.value=date.min;
  $('carros-horario').replaceChildren();
  previewList.hidden=true;message(previewStatus,'Consultando salidas disponibles…');
  message(status,'Consultando asientos disponibles…');updateSummary();
- try{const data=await rpc('r200_horarios',{p_fecha:date.value,p_origen:routeKey()});if(current!==version)return;trips=data;loading=false;options();}
+ try{const data=await rpc('r200_horarios_modalidad',{p_fecha:date.value,p_origen:routeKey()});if(current!==version)return;trips=data;loading=false;options();}
  catch(e){if(current!==version)return;trips=[];departure.replaceChildren();$('carros-horario').replaceChildren();loading=false;updateSummary();message(status,e.message,true);message(previewStatus,'No se pudieron consultar las salidas. Cierra y abre la lista para reintentar.',true);}
 }
 const selectedRoute=claveRuta(selection.get('origen'));
@@ -145,7 +157,9 @@ if(!date.value)date.value=date.min;
 const selectedSeats=selection.get('asientos')||'';
 if(/^[1-4]$/.test(selectedSeats))seats.value=selectedSeats;
 date.onchange=()=>{preferredHour='';return load();};
-route.onchange=date.onchange;
+route.onchange=()=>{mostrarModalidades();departure.replaceChildren();return date.onchange();};
+mostrarModalidades();
+for(const radio of document.querySelectorAll('input[name="modalidad"]'))radio.onchange=()=>{if(busy)return;departure.replaceChildren();options();};
 seats.onchange=options;
 $('actualizar').onclick=load;
 let avisoSolicitadoAlReservar=false;
@@ -158,7 +172,7 @@ button.onclick=async()=>{
  if(name.value.trim().length<2||name.value.trim().length>80){bookingMessage('Escribe el nombre completo del pasajero para confirmar tu reservación.',true);name.scrollIntoView?.({behavior:'smooth',block:'center'});name.focus?.();name.reportValidity();return;}
  if(!/^\d{10}$/.test(phone.value.trim())){bookingMessage('No se pudo leer tu teléfono verificado. Vuelve a comprobar tu acceso.',true);return;}
  if(!departure.value){bookingMessage('Selecciona una hora de salida antes de confirmar.',true);return;}
- const amount=Number(seats.value);const candidates=trips.filter(t=>t.hora===departure.value&&t.disponibles>=amount);
+ const amount=Number(seats.value);const candidates=seleccionados().filter(t=>t.disponibles>=amount);
  if(!Number.isInteger(amount)||amount<1||amount>4){bookingMessage('Elige entre 1 y 4 asientos.',true);return;}
  if(!candidates.length){await load();bookingMessage('La disponibilidad cambió. Revisa el horario y los asientos y vuelve a confirmar.',true);return;}
  let session;busy=true;button.disabled=true;button.textContent='COMPROBANDO ACCESO…';bookingMessage('Comprobando tu sesión para confirmar…');
@@ -185,7 +199,7 @@ button.onclick=async()=>{
  const body={p_horario:intent.horario,p_nombre:name.value.trim(),p_telefono:phone.value.trim(),p_asientos:amount,p_clave:intent.key};
  if(!saveLocal('r200-pendiente',intent)){busy=false;bookingMessage('Permite el almacenamiento de este sitio para conservar y recuperar tu boleto antes de reservar.',true);return;}
  busy=true;button.disabled=true;button.textContent='CONFIRMANDO…';
- for(const el of [name,phone,route,date,departure,seats])el.disabled=true;
+ for(const el of [name,phone,route,date,departure,seats,...document.querySelectorAll('input[name="modalidad"]')])el.disabled=true;
  bookingMessage('Confirmando tu reserva. Espera la respuesta…');
  try{
   const ticket=await rpc('r200_reservar',body,session.access_token);
@@ -196,7 +210,7 @@ button.onclick=async()=>{
   bookingMessage('Reserva confirmada. Abriendo tu boleto… Si no abre, pulsa «Abrir mi boleto».');
   try{location.href=link;}catch{bookingMessage('Reserva confirmada. Pulsa «Abrir mi boleto» para verlo.');}
  }catch(e){bookingMessage(e.message+' Tu solicitud pendiente puede revisarse desde Mis boletos.',true);}
- finally{busy=false;for(const el of [name,phone,route,date,departure,seats])el.disabled=false;button.textContent='Confirmar mi reservación →';button.disabled=!departure.value;renderTickets();}
+ finally{busy=false;for(const el of [name,phone,route,date,departure,seats,...document.querySelectorAll('input[name="modalidad"]')])el.disabled=false;button.textContent='Confirmar mi reservación →';button.disabled=!departure.value;renderTickets();}
 };
 function renderTickets(){
  const list=$('mis-boletos');list.replaceChildren();const stored=readLocal('r200-tickets',[]);const saved=(Array.isArray(stored)?stored:[]).filter(t=>t&&/^[a-f0-9]{64}$/.test(t.key)&&typeof t.folio==='string'&&typeof t.fecha==='string');const pending=readLocal('r200-pendiente',null);
