@@ -56,6 +56,28 @@ function horaPasajero(hora){
 function zonaSalida(origen){
  return origen==='Tepic'?'Hora de Tepic':/^(Mezcales|Las Juntas)/.test(origen)?'Hora de Bahía':'Hora de '+origen;
 }
+let llegadaOcupada=false, llegadaRegistrada=false, ventanaLlegadaAnterior='';
+function ventanaLlegada(t,ahora=Date.now()){
+ if(t?.estado!=='confirmada')return 'oculta';
+ const salida=Date.parse(t.salida);
+ if(!Number.isFinite(salida))return 'sin-hora';
+ if(ahora<salida-30*60000)return 'espera';
+ if(ahora>salida+2*3600000)return 'cerrada';
+ return 'activa';
+}
+function actualizarBotonLlegada(t=ticket){
+ const ventana=ventanaLlegada(t);
+ const button=$('llegada-boleto'), estado=$('estado-llegada');
+ button.hidden=ventana==='oculta';
+ button.disabled=ventana!=='activa'||llegadaOcupada||llegadaRegistrada;
+ if(ventana!==ventanaLlegadaAnterior){
+  ventanaLlegadaAnterior=ventana;
+  estado.textContent=ventana==='espera'?'Se activará 30 minutos antes de la salida.':
+   ventana==='sin-hora'?'No podemos verificar la hora de salida. Actualiza tu boleto.':
+   ventana==='cerrada'?'El plazo para avisar tu llegada terminó.':
+   ventana==='activa'?(llegadaRegistrada?'Tu llegada quedó registrada en el panel del conductor.':'Avisa a tu conductor que estás en el punto de encuentro.'):'';
+ }
+}
 function actualizarEncuentro(t){
  const punto=t.punto_encuentro?.trim();
  const activo=t.estado==='confirmada';
@@ -65,19 +87,19 @@ function actualizarEncuentro(t){
   const consulta=punto.toLowerCase().includes(t.origen.toLowerCase())?punto:punto+', '+t.origen;
   mapa.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(consulta);
  }
- $('llegada-boleto').hidden=!activo;
- $('estado-llegada').textContent='';
+ actualizarBotonLlegada(t);
 }
 $('llegada-boleto').onclick=async()=>{
- if(ticket?.estado!=='confirmada')return;
- const button=$('llegada-boleto');
- button.disabled=true;
+ if(ventanaLlegada(ticket)!=='activa'||llegadaOcupada||llegadaRegistrada)return;
+ llegadaOcupada=true;
+ actualizarBotonLlegada();
  try{
   const avisado=await rpc('r200_llegue_pasajero',{p_clave:key});
-  $('estado-llegada').textContent=avisado?'Tu llegada quedó registrada en el panel del conductor.':'El aviso se puede registrar desde dos horas antes y hasta dos horas después de la salida, mientras el viaje siga abierto.';
+  llegadaRegistrada=!!avisado;
+  $('estado-llegada').textContent=avisado?'Tu llegada quedó registrada en el panel del conductor.':'No se puede registrar la llegada en este momento. Actualiza tu boleto.';
  }catch{
   $('estado-llegada').textContent='No se pudo confirmar tu aviso. Revisa tu conexión y vuelve a intentar.';
- }finally{button.disabled=false;}
+ }finally{llegadaOcupada=false;actualizarBotonLlegada();}
 };
 function render(t){
  actualizarEncuentro(t);
@@ -184,5 +206,5 @@ $('resena-form').onsubmit=async event=>{
 load();
 
 setInterval(()=>{if(ticket?.estado==='confirmada'&&!busy&&!document.hidden)void load();},20000);
-
-setInterval(()=>{if(ticket?.estado==='confirmada'&&!busy&&!document.hidden)void load();},20000);
+setInterval(()=>{if(!document.hidden)actualizarBotonLlegada();},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)actualizarBotonLlegada();});
