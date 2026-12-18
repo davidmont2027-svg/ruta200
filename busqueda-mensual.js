@@ -1,14 +1,14 @@
-import {datosRuta,claveRuta,tarifaRuta} from './rutas.js?v=20261209-tarifa';
+import {datosRuta,claveRuta,tarifaRuta} from './rutas.js?v=20261218-juntas350';
 import {rpc, today} from './r200.js';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const routeKey = claveRuta(params.get('origen'));
 const routeOrigin = datosRuta(routeKey).origen;
-const usaModalidad = key => ['Tepic','Mezcales'].includes(key);
+const usaModalidad = key => claveRuta(key)===key;
 const pedido = usaModalidad(routeKey) && ['libre','media'].includes(params.get('modalidad')) ? params.get('modalidad') : 'todas';
 const nombreModalidad = trip => trip.modalidad==='media'?'Media autopista':trip.modalidad==='libre'?'Carretera libre':usaModalidad(routeKey)?'Carretera por confirmar':'';
-const precio = trip => Number(trip.tarifa_asiento)||tarifaRuta(routeKey);
+const precio = trip => Number(trip.tarifa_asiento)||tarifaRuta(routeKey,trip.modalidad);
 const requestedSeats = /^[1-4]$/.test(params.get('asientos') || '') ? params.get('asientos') : '1';
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -28,7 +28,9 @@ if ($('form-buscador')) {
     $('modalidad-busqueda').hidden=!aplica;
     for(const radio of document.querySelectorAll('input[name="modalidad"]'))radio.disabled=!aplica;
     const modo=document.querySelector('input[name="modalidad"]:checked')?.value;
-    $('tarifa-busqueda').textContent=(aplica?(modo==='media'?'$300':modo==='libre'?'$250':'$250 – $300'):'$'+tarifaRuta(origin.value))+' MXN por asiento · Pago antes de abordar';
+    const base=tarifaRuta(origin.value),pista=tarifaRuta(origin.value,'media');
+    for(const card of $('modalidad-busqueda').querySelectorAll('.modalidad-card'))card.querySelector('b').textContent='$'+tarifaRuta(origin.value,card.querySelector('input').value);
+    $('tarifa-busqueda').textContent=(aplica&& !['media','libre'].includes(modo)?'$'+base+' – $'+pista:'$'+tarifaRuta(origin.value,modo))+' MXN por asiento · Pago antes de abordar';
     date.min = today(datosRuta(origin.value).origen);
     if (!date.value || date.value < date.min) date.value = date.min;
   }
