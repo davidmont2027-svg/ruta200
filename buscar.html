@@ -7,7 +7,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Encuentra tu salida | Ruta 200</title>
 <link rel="stylesheet" href="portada.css?v=20261205-mes">
-<link rel="stylesheet" href="navidad.css?v=20261217"><script src="navidad.js?v=20261217"></script></head>
+<link rel="stylesheet" href="navidad.css?v=20261217"><script src="navidad.js?v=20261217"></script><style>.modalidades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.modalidad-card{border:2px solid #d9ddcf;border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:5px;cursor:pointer;min-width:0;background:#fcfbf7;color:#19251e}.modalidad-card:has(input:checked){border-color:#b28a35;box-shadow:0 0 0 1px #b28a35}.modalidad-card input{align-self:flex-start;width:auto;margin:0;accent-color:#177c42}.modalidad-card img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#d9ddcf}.modalidad-card strong{font-size:1rem;overflow-wrap:anywhere}.modalidad-card b{font-size:1.7rem;color:#176b3e}.modalidad-card small{font-size:.82rem;color:#546049}.modalidad-todas{display:flex;align-items:center;gap:8px;margin:10px 0}.modalidad-todas input{width:auto;accent-color:#177c42}.modalidad-card{background:#1d2019;color:#fff;border-color:#4c5045}.modalidad-card small{color:#c6c9bd}.modalidad-card b{color:#52cd84}.modalidad-todas{color:inherit}#modalidad-busqueda[hidden]{display:none}</style></head>
 <body><div class="mensaje-navidad"><span aria-hidden="true">✦</span> Felices fiestas de parte de RUTA 200 <span aria-hidden="true">✦</span></div>
 <header class="topbar"><nav class="nav wrap" aria-label="Navegación principal">
 <a class="logo" href="./"><span><strong>RUTA 200</strong><small>Kilómetros que nos acercan</small></span></a>
@@ -25,13 +25,13 @@
 <label>Fecha de salida<input type="date" id="buscar-fecha" name="fecha" required></label>
 <label>Pasajeros<select id="buscar-asientos" name="asientos"><option value="1">1 persona</option><option value="2">2 personas</option><option value="3">3 personas</option><option value="4">4 personas</option></select></label>
 </div>
-<button class="cta" id="boton-buscar" name="periodo" value="dia">Buscar salidas</button>
+<fieldset id="modalidad-busqueda" style="border:0;padding:0;margin:20px 0"><legend style="font-weight:750;font-size:1.2rem">¿Por dónde quieres viajar?</legend><div class="modalidades"><label class="modalidad-card"><input type="radio" name="modalidad" value="media"><img src="https://www.informador.mx/__export/1711134264907/sites/elinformador/img/2024/03/22/whatsapp_image_2024-03-22_at_1_01_58_pm_version1711134223475.jpeg_1902800913.jpeg" referrerpolicy="no-referrer" alt="Salida de autopista El Capomo"><strong>Media autopista</strong><small>Vía El Capomo</small><b>$300</b><small>Por persona</small></label><label class="modalidad-card"><input type="radio" name="modalidad" value="libre"><img src="https://www.informador.mx/__export/1682950336364/sites/elinformador/img/2023/05/01/whatsapp_image_2023-05-01_at_7_59_59_am_crop1682949675147.jpeg_554688468.jpeg" referrerpolicy="no-referrer" alt="Curvas de la carretera libre"><strong>Carretera libre</strong><small>Vía Compostela</small><b>$250</b><small>Por persona</small></label></div><label class="modalidad-todas"><input type="radio" name="modalidad" value="todas" checked> Mostrar ambas opciones</label><small class="muted">Fotos: El Informador.</small></fieldset><button class="cta" id="boton-buscar" name="periodo" value="dia">Buscar salidas</button>
 <button class="cta buscador-secundario" name="periodo" value="mes">Buscar todo el mes de la fecha elegida</button>
 <p class="buscador-precio" id="tarifa-busqueda">Pago antes de abordar</p>
 </form>
 
 </section>
 </main>
-<script type="module" src="busqueda-mensual.js?v=20261209-pago-antes"></script>
+<script type="module" src="busqueda-mensual.js?v=20261218-modalidades"></script>
 </body>
 </html>

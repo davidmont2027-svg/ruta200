@@ -5,6 +5,10 @@ const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const routeKey = claveRuta(params.get('origen'));
 const routeOrigin = datosRuta(routeKey).origen;
+const usaModalidad = key => ['Tepic','Mezcales'].includes(key);
+const pedido = usaModalidad(routeKey) && ['libre','media'].includes(params.get('modalidad')) ? params.get('modalidad') : 'todas';
+const nombreModalidad = trip => trip.modalidad==='media'?'Media autopista':trip.modalidad==='libre'?'Carretera libre':usaModalidad(routeKey)?'Carretera por confirmar':'';
+const precio = trip => Number(trip.tarifa_asiento)||tarifaRuta(routeKey);
 const requestedSeats = /^[1-4]$/.test(params.get('asientos') || '') ? params.get('asientos') : '1';
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value || '') &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
@@ -15,15 +19,21 @@ if ($('form-buscador')) {
   const origin = $('buscar-origen');
   const date = $('buscar-fecha');
   origin.value = routeKey;
+  for(const radio of document.querySelectorAll('input[name="modalidad"]'))radio.checked=radio.value===pedido;
   $('buscar-asientos').value = requestedSeats;
   if (validDate(params.get('fecha'))) date.value = params.get('fecha');
   function updateRoute() {
     $('buscar-destino').value = destinationFor(origin.value);
-    $('tarifa-busqueda').textContent = '$'+tarifaRuta(origin.value)+' MXN por asiento · Pago antes de abordar';
+    const aplica=usaModalidad(origin.value);
+    $('modalidad-busqueda').hidden=!aplica;
+    for(const radio of document.querySelectorAll('input[name="modalidad"]'))radio.disabled=!aplica;
+    const modo=document.querySelector('input[name="modalidad"]:checked')?.value;
+    $('tarifa-busqueda').textContent=(aplica?(modo==='media'?'$300':modo==='libre'?'$250':'$250 – $300'):'$'+tarifaRuta(origin.value))+' MXN por asiento · Pago antes de abordar';
     date.min = today(datosRuta(origin.value).origen);
     if (!date.value || date.value < date.min) date.value = date.min;
   }
   origin.onchange = updateRoute;
+  for(const radio of document.querySelectorAll('input[name="modalidad"]'))radio.onchange=updateRoute;
   $('invertir-ruta').onclick = () => {
     origin.value = datosRuta(origin.value).regreso;
     updateRoute();
@@ -39,7 +49,7 @@ async function showResults() {
   const month = params.get('periodo') === 'mes';
   const status = $('estado-busqueda');
   const destination = destinationFor(routeKey);
-  $('editar-busqueda').href = 'buscar.html?' + new URLSearchParams({origen:routeKey, asientos:requestedSeats, fecha:selected || ''});
+  $('editar-busqueda').href = 'buscar.html?' + new URLSearchParams({origen:routeKey, asientos:requestedSeats, fecha:selected || '', modalidad:pedido});
   $('ruta-resultados').textContent = routeOrigin + ' → ' + destination;
   if (!validDate(selected) || (month ? selected.slice(0,7) < firstAvailable.slice(0,7) : selected < firstAvailable)) {
     status.textContent = 'Elige una fecha vigente para buscar.';
@@ -64,7 +74,7 @@ async function showResults() {
     const days = [];
     for (let i = 0; i < dates.length; i += 5) {
       const batch = dates.slice(i, i + 5);
-      const responses = await Promise.all(batch.map(fecha => rpc('r200_horarios', {p_fecha:fecha, p_origen:routeKey})));
+      const responses = await Promise.all(batch.map(fecha => rpc('r200_horarios_modalidad', {p_fecha:fecha, p_origen:routeKey})));
       days.push(...responses);
     }
     days.forEach((trips, index) => renderDay(dates[index], trips));
@@ -80,8 +90,10 @@ function renderDay(fecha, trips) {
   const groups = new Map();
   for (const trip of trips) {
     if (Number(trip.disponibles) < Number(requestedSeats)) continue;
-    if (!groups.has(trip.hora)) groups.set(trip.hora, []);
-    groups.get(trip.hora).push(trip);
+    if(pedido!=='todas'&&trip.modalidad!==pedido)continue;
+    const clave=trip.hora+'|'+(trip.modalidad||'anterior');
+    if (!groups.has(clave)) groups.set(clave, []);
+    groups.get(clave).push(trip);
   }
   if (!groups.size) return;
   const list = $('lista-salidas');
@@ -93,7 +105,7 @@ function renderDay(fecha, trips) {
     const row = document.createElement('li');
     const details = document.createElement('div');
     const time = document.createElement('strong');
-    const [hours, minutes] = hour.split(':');
+    const [hours, minutes] = hour.split('|')[0].split(':');
     const number = Number(hours);
     time.textContent = (number % 12 || 12) + ':' + minutes + (number < 12 ? ' a. m.' : ' p. m.');
     const capacity = document.createElement('small');
@@ -108,9 +120,9 @@ function renderDay(fecha, trips) {
       : 'Ruta 200 asigna el carro al confirmar';
     const price = document.createElement('small');
     price.className = 'datos-carro';
-    price.textContent = '$'+tarifaRuta(routeKey)+' MXN por asiento';
+    price.textContent = (nombreModalidad(car)?nombreModalidad(car)+' · ':'')+'$'+precio(car)+' MXN por asiento';
     const choose = document.createElement('a');
-    choose.href = 'acceso.html?' + new URLSearchParams({origen:routeKey, fecha, asientos:requestedSeats, hora:hour});
+    choose.href = 'acceso.html?' + new URLSearchParams({origen:routeKey, fecha, asientos:requestedSeats, hora:hour.split('|')[0],modalidad:car.modalidad||'anterior'});
     choose.className = 'cta compact';
     choose.textContent = 'Elegir salida';
     details.append(time, capacity, vehicle, price);
