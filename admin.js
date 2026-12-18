@@ -300,6 +300,7 @@ function renderMisViajes(){
   estado.textContent=h.cancelado_at?'Cancelado':!h.activo?'Cerrado':!futura?ocupados+' reservados':disponibles?disponibles+' libres · '+ocupados+' reservados':'Completo · '+ocupados+' reservados';
   identidad.append(carro,estado);
   resumen.append(fecha,recorrido,identidad);
+  if(h.modalidad){const modo=document.createElement('span');modo.textContent=etiquetaModalidad(h.modalidad)+' · $'+(h.modalidad==='media'?300:250)+' MXN/asiento';resumen.append(modo);}
   tarjeta.append(resumen);
 
   const disclosure=tripPassengerList(h);tarjeta.append(disclosure);disclosure.open=expanded.has(disclosure.id);
@@ -574,8 +575,10 @@ $('logout').onclick=async()=>{await avisos.stop({unsubscribe:true});const old=se
 $('reintentar-mantenimiento').onclick=load;$('salir-mantenimiento').onclick=()=>$('logout').onclick();
 $('actualizar-app').onclick=()=>{const url=new URL(location.href);url.searchParams.set('actualizar',String(Date.now()));location.replace(url.href);};
 $('refresh').onclick=load;$('buscar').oninput=()=>{$('lista-reservaciones').open=!!$('buscar').value.trim();renderReservations();};$('buscar-pasajero').oninput=renderPassengers;
+const usaModalidad=origen=>['Tepic','Mezcales'].includes(origen);
+const etiquetaModalidad=m=>m==='media'?'Media autopista':m==='libre'?'Carretera libre':'Carretera por confirmar';
 let filas=[],filaId=0;
-function guardarRol(){try{sessionStorage.setItem('r200-rol-borrador',JSON.stringify({conductor:$('conductor').value,salidas:filas.map(f=>({fecha:f.fecha.value,hora:f.hora.value,origen:f.origen.value}))}));}catch{}}
+function guardarRol(){try{sessionStorage.setItem('r200-rol-borrador',JSON.stringify({conductor:$('conductor').value,salidas:filas.map(f=>({fecha:f.fecha.value,hora:f.hora.value,origen:f.origen.value,modalidad:usaModalidad(f.origen.value)?f.modalidad.value:null}))}));}catch{}}
 $('conductor').onchange=()=>{guardarRol();mostrarEncuentros();};
 function nuevaFila(valores={}){
  const id=++filaId,wrap=document.createElement('article'),grid=document.createElement('div');grid.className='grid';
@@ -586,6 +589,7 @@ function nuevaFila(valores={}){
   else{input.type=campo==='fecha'?'date':'time';input.required=true;input.value=valores[campo]||(campo==='fecha'?today(datosRuta(valores.origen).origen):'');}
   fila[campo]=input;input.onchange=()=>{fila.fecha.min=today(datosRuta(fila.origen.value).origen);guardarRol();};box.append(label,input);grid.append(box);
  }
+ const tipoBox=document.createElement('div'),tipoLabel=document.createElement('label'),tipoSelect=document.createElement('select');tipoSelect.id='rol-modalidad-'+id;tipoLabel.htmlFor=tipoSelect.id;tipoLabel.textContent='Carretera';for(const [value,label] of [['','Elige una opción'],['libre','Carretera libre · $250'],['media','Media autopista · $300']]){const op=document.createElement('option');op.value=value;op.textContent=label;tipoSelect.append(op);}tipoSelect.value=valores.modalidad||'';fila.modalidad=tipoSelect;tipoBox.append(tipoLabel,tipoSelect);grid.append(tipoBox);function verTipo(){tipoBox.hidden=!usaModalidad(fila.origen.value);tipoSelect.required=!tipoBox.hidden;}verTipo();const previo=fila.origen.onchange;fila.origen.onchange=()=>{verTipo();previo();};tipoSelect.onchange=guardarRol;
  fila.fecha.min=today(datosRuta(fila.origen.value).origen);const remove=document.createElement('button');remove.type='button';remove.className='small';remove.textContent='Quitar esta salida';
  remove.onclick=()=>{filas=filas.filter(f=>f!==fila);wrap.remove();guardarRol();};wrap.append(grid,remove);filas.push(fila);$('rol-filas').append(wrap);return fila;
 }
@@ -595,12 +599,13 @@ for(const s of borrador?.salidas?.length?borrador.salidas:[{}])nuevaFila(s);
 $('crear').onsubmit=e=>{e.preventDefault();mutate(async()=>{
  const c=data.conductores.find(x=>x.id===Number($('conductor').value));if(!c)throw new Error('Selecciona un conductor.');
  if(!filas.length)throw new Error('Agrega al menos una salida al rol.');
- const salidas=filas.map(f=>({fecha:f.fecha.value,hora:f.hora.value,origen:f.origen.value}));
+ const salidas=filas.map(f=>({fecha:f.fecha.value,hora:f.hora.value,origen:f.origen.value,modalidad:usaModalidad(f.origen.value)?f.modalidad.value:null}));
+ if(salidas.some(s=>usaModalidad(s.origen)&&!['media','libre'].includes(s.modalidad)))throw new Error('Elige la carretera de cada salida.');
  if(salidas.some(s=>!s.fecha||!s.hora||s.fecha<today(datosRuta(s.origen).origen)))throw new Error('Completa las fechas y horas futuras de todas las salidas.');
- const resumen=salidas.map((s,i)=>(i+1)+'. '+fechaVisible(s.fecha)+' · '+horaVisible(s.hora)+' · '+nombreRuta(s.origen)).join('\n');
+ const resumen=salidas.map((s,i)=>(i+1)+'. '+fechaVisible(s.fecha)+' · '+horaVisible(s.hora)+' · '+nombreRuta(s.origen)+(s.modalidad?' · '+etiquetaModalidad(s.modalidad):'')).join('\n');
  if(!confirm('¿Publicar estas '+salidas.length+' salidas de '+c.nombre+'?\n\n'+resumen+'\n\nHoras locales de cada origen. Serán reservables al publicar.'))return;
  const controls=[...$('crear').querySelectorAll('input,select')];for(const el of controls)el.disabled=true;
- try{const result=await call('r200_crear_rol',{p_conductor:c.id,p_salidas:salidas});$('rol-filas').replaceChildren();filas=[];nuevaFila();guardarRol();message($('rol-estado'),'Rol publicado: '+result.creadas+' salidas nuevas; '+result.ya_publicadas+' ya estaban publicadas.');}
+ try{const result=await call('r200_crear_rol_modalidad',{p_conductor:c.id,p_salidas:salidas});$('rol-filas').replaceChildren();filas=[];nuevaFila();guardarRol();message($('rol-estado'),'Rol publicado: '+result.creadas+' salidas nuevas; '+result.ya_publicadas+' ya estaban publicadas.');}
  finally{for(const el of controls)el.disabled=false;}
  });};
 let publicarPaso=0,publicarAsientos=4;
@@ -675,8 +680,8 @@ function mostrarAgenda(){
  }
 }
 
-try{const draft=JSON.parse(sessionStorage.getItem('r200-publicar-borrador'));if(draft){$('publicar-origen').value=claveRuta(draft.origen);const fechas=Array.isArray(draft.fechas)?draft.fechas:[draft.fecha];const minimo=today(datosRuta($('publicar-origen').value).origen);for(const fecha of fechas.slice(0,maxFechasPublicacion)){if(typeof fecha==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(fecha)&&fecha>=minimo&&Number.isFinite(Date.parse(fecha)))fechasPublicacion.add(fecha);}mesPublicacion=fechasVigentes()[0]?.slice(0,7);$('publicar-hora').value=draft.hora||'';$('publicar-encuentro').value=String(draft.encuentro||'').slice(0,160);publicarAsientos=Number.isInteger(draft.asientos)&&draft.asientos>=1&&draft.asientos<=4?draft.asientos:4;}}catch{}
-function guardarPublicacion(){try{sessionStorage.setItem('r200-publicar-borrador',JSON.stringify({origen:$('publicar-origen').value,fechas:fechasVigentes(),hora:$('publicar-hora').value,encuentro:$('publicar-encuentro').value,asientos:publicarAsientos}));}catch{}}
+try{const draft=JSON.parse(sessionStorage.getItem('r200-publicar-borrador'));if(draft){$('publicar-origen').value=claveRuta(draft.origen);$('publicar-modalidad').value=draft.modalidad||'';const fechas=Array.isArray(draft.fechas)?draft.fechas:[draft.fecha];const minimo=today(datosRuta($('publicar-origen').value).origen);for(const fecha of fechas.slice(0,maxFechasPublicacion)){if(typeof fecha==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(fecha)&&fecha>=minimo&&Number.isFinite(Date.parse(fecha)))fechasPublicacion.add(fecha);}mesPublicacion=fechasVigentes()[0]?.slice(0,7);$('publicar-hora').value=draft.hora||'';$('publicar-encuentro').value=String(draft.encuentro||'').slice(0,160);publicarAsientos=Number.isInteger(draft.asientos)&&draft.asientos>=1&&draft.asientos<=4?draft.asientos:4;}}catch{}
+function guardarPublicacion(){try{sessionStorage.setItem('r200-publicar-borrador',JSON.stringify({origen:$('publicar-origen').value,fechas:fechasVigentes(),hora:$('publicar-hora').value,encuentro:$('publicar-encuentro').value,modalidad:$('publicar-modalidad').value,asientos:publicarAsientos}));}catch{}}
 function claveEncuentros(){return 'r200-encuentros:'+Number($('conductor').value)+':'+$('publicar-origen').value;}
 function puntosGuardados(){try{const a=JSON.parse(localStorage.getItem(claveEncuentros())||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x.trim().length>=3&&x.length<=160).slice(0,12):[];}catch{return [];}}
 function guardarEncuentro(){const punto=$('publicar-encuentro').value.trim();if(punto.length<3||punto.length>160)return;const puntos=[punto,...puntosGuardados()].filter((x,i,a)=>a.findIndex(y=>y.toLocaleLowerCase()===x.toLocaleLowerCase())===i).slice(0,12);try{localStorage.setItem(claveEncuentros(),JSON.stringify(puntos));}catch{}mostrarEncuentros();}
@@ -706,7 +711,10 @@ function mostrarPublicacion(){
  $('publicar-zona').textContent='Hora local de '+datosRuta($('publicar-origen').value).origen+'.';
  if(publicarPaso===0)mostrarCalendario();
  const recorrido=$('publicar-origen').value;
- const tarifa='$'+tarifaRuta(recorrido)+' MXN por asiento';
+ const aplica=usaModalidad(recorrido),modo=$('publicar-modalidad').value;
+ $('publicar-modalidad-fila').hidden=!aplica;
+ const tarifa='$'+(aplica&&modo==='media'?300:tarifaRuta(recorrido))+' MXN por asiento';
+ $('publicar-resumen-modalidad').textContent=aplica?etiquetaModalidad(modo):'';
  for(const precio of document.querySelectorAll('[data-tarifa-publicacion]'))precio.textContent=tarifa;
  $('publicar-resumen-ruta').textContent=nombreRuta(recorrido);
  $('publicar-resumen-fecha').textContent=(fechasVigentes().length===1?fechaVisible(fechasVigentes()[0]):fechasVigentes().length+' fechas')+' · '+($('publicar-hora').value?horaVisible($('publicar-hora').value):'')+' (hora de '+datosRuta(recorrido).origen+')';
@@ -714,13 +722,16 @@ function mostrarPublicacion(){
 }
 for(const id of ['publicar-hora','publicar-encuentro'])$(id).oninput=guardarPublicacion;
 $('publicar-origen').onchange=()=>{guardarPublicacion();mostrarPublicacion();};
+$('publicar-modalidad').onchange=()=>{guardarPublicacion();mostrarPublicacion();};
 $('publicar-menos').onclick=()=>{publicarAsientos=Math.max(1,publicarAsientos-1);guardarPublicacion();mostrarPublicacion();};
 $('publicar-mas').onclick=()=>{publicarAsientos=Math.min(4,publicarAsientos+1);guardarPublicacion();mostrarPublicacion();};
 $('publicar-atras').onclick=()=>{if(busy)return;publicarPaso=Math.max(0,publicarPaso-1);message($('publicar-error'),'');mostrarPublicacion();};
 $('publicar-otra').onclick=()=>{$('publicar-listo').hidden=true;$('publicar-form').hidden=false;publicarPaso=0;fechasPublicacion.clear();mesPublicacion=undefined;agendaPublicacion.clear();mostrarAgenda();mostrarPublicacion();};
 $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
  const fechas=fechasVigentes(),[fecha]=fechas,hora=$('publicar-hora').value,encuentro=puntoPublicacion(),origen=$('publicar-origen').value;
+ const modo=usaModalidad(origen)?$('publicar-modalidad').value:null;
  let error='';
+ if(usaModalidad(origen)&&!['media','libre'].includes(modo))error='Elige por qué carretera vas a viajar.';
  if(!fecha)error='Selecciona al menos una fecha vigente en el calendario.';
  if(publicarPaso===2&&!/^\d{2}:\d{2}$/.test(hora))error='Elige la hora de salida.';
  if(publicarPaso===3&&(encuentro.length<3||encuentro.length>160))error='Escribe el punto de encuentro (3 a 160 caracteres).';
@@ -736,11 +747,11 @@ $('publicar-form').onsubmit=e=>{e.preventDefault();if(busy)return;
  const mensual=agendaPublicacion.size>0;
  const salidas=[...agendaPublicacion].filter(([dia,salida])=>salida.incluir&&fechas.includes(dia)).map(([fecha,salida])=>({fecha,hora:salida.hora}));
  if(mensual&&(!salidas.length||salidas.some(s=>!/^\d{2}:\d{2}$/.test(s.hora)))){message($('publicar-error'),'Selecciona por lo menos una fecha y completa su horario.',true);return;}
- const body={p_conductor:conductor,p_fecha:fecha,p_hora:hora,p_origen:origen,p_asientos:publicarAsientos,p_encuentro:encuentro};
+ const body={p_conductor:conductor,p_fecha:fecha,p_hora:hora,p_origen:origen,p_asientos:publicarAsientos,p_encuentro:encuentro,p_modalidad:modo};
  void mutate(async()=>{const inputs=[$('publicar-origen'),$('publicar-hora'),$('publicar-encuentro'),...revisarFechas.querySelectorAll('input:not(:disabled)')];for(const input of inputs)input.disabled=true;
  try{const result=mensual
-  ? await call('r200_publicar_salidas_mensuales',{p_conductor:conductor,p_salidas:salidas,p_origen:origen,p_asientos:publicarAsientos,p_encuentro:encuentro})
-  : await call('r200_publicar_viaje',body);
+  ? await call('r200_publicar_salidas_modalidad',{p_conductor:conductor,p_salidas:salidas,p_origen:origen,p_asientos:publicarAsientos,p_encuentro:encuentro,p_modalidad:modo})
+  : await call('r200_publicar_viaje_modalidad',body);
  $('publicar-form').hidden=true;$('publicar-listo').hidden=false;
  message($('publicar-resultado'),mensual
   ? result.creadas+' salidas publicadas. '+result.ya_publicadas+' ya estaban publicadas.'
