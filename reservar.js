@@ -1,4 +1,4 @@
-import {datosRuta,claveRuta,nombreRuta,tarifaRuta} from './rutas.js?v=20261209-tarifa';
+import {datosRuta,claveRuta,nombreRuta,tarifaRuta} from './rutas.js?v=20261218-juntas350';
 import {setupDriverNotifications} from './avisos.js?v=20261129-llegada';
 import {passengerSession,samePhone,logoutPassenger} from './pasajero-auth.js';
 import {presenceRequest} from './presencia-api.js';
@@ -15,14 +15,14 @@ let preferredHour=/^\d{2}:\d{2}(?::\d{2})?$/.test(selection.get('hora')||'') ? s
 let trips=[],loading=false,busy=false,version=0,accessReady=false;
 const routeKey=()=>route.value==='ida'?'Tepic':route.value==='vuelta'?'Mezcales':claveRuta(route.value);
 const origin=()=>datosRuta(routeKey()).origen;
-const aplicaModalidad=()=>['Tepic','Mezcales'].includes(routeKey());
+const aplicaModalidad=()=>true;
 const modalidad=()=>aplicaModalidad()?document.querySelector('input[name="modalidad"]:checked')?.value||'todas':'todas';
 const nombreModalidad=t=>t.modalidad==='media'?'Media autopista':t.modalidad==='libre'?'Carretera libre':aplicaModalidad()?'Carretera por confirmar':'';
 const claveSalida=t=>t.hora+(t.modalidad?'|'+t.modalidad:'');
 const filtrados=()=>trips.filter(t=>modalidad()==='todas'||t.modalidad===modalidad());
 const seleccionados=()=>filtrados().filter(t=>claveSalida(t)===departure.value);
-const precio=t=>Number(t?.tarifa_asiento)||tarifaRuta(routeKey());
-function mostrarModalidades(){ $('modalidad-reserva').hidden=!aplicaModalidad(); }
+const precio=t=>Number(t?.tarifa_asiento)||tarifaRuta(routeKey(),t?.modalidad);
+function mostrarModalidades(){ $('modalidad-reserva').hidden=!aplicaModalidad();for(const card of $('modalidad-reserva').querySelectorAll('.modalidad-card'))card.querySelector('b').textContent='$'+tarifaRuta(routeKey(),card.querySelector('input').value); }
 const preview=$('vista-previa-salidas'), previewList=$('vista-previa-lista'), previewStatus=$('vista-previa-estado');
 preview.ontoggle=()=>{if(preview.open&&!loading)void load();};
 function renderAvailableDepartures(groups){
@@ -111,7 +111,7 @@ function updateSummary(){
  const eligible=loading||!hour?[]:seleccionados().filter(trip=>Number(trip.disponibles)>=Number(seats.value));
  const elegido=eligible[0];
  const tarifa=elegido?precio(elegido):null;
- $('tarifa-reserva').textContent=tarifa?'$'+tarifa+' MXN por asiento · Pago antes de abordar':aplicaModalidad()?(modalidad()==='media'?'$300':modalidad()==='libre'?'$250':'$250 – $300')+' MXN por asiento · Pago antes de abordar':'$'+tarifaRuta(routeKey())+' MXN por asiento · Pago antes de abordar';
+ $('tarifa-reserva').textContent=tarifa?'$'+tarifa+' MXN por asiento · Pago antes de abordar':(!['media','libre'].includes(modalidad())?'$'+tarifaRuta(routeKey())+' – $'+tarifaRuta(routeKey(),'media'):'$'+tarifaRuta(routeKey(),modalidad()))+' MXN por asiento · Pago antes de abordar';
  $('total').textContent=tarifa?'$'+Number(seats.value)*tarifa+' MXN':'—';
  $('resumen-modalidad-fila').hidden=!elegido||!aplicaModalidad();
  $('resumen-modalidad').textContent=elegido?nombreModalidad(elegido):'';
