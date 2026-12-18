@@ -1,5 +1,5 @@
 import {trackingControls,stopTracking} from './rastreo-conductor.js';
-import {datosRuta,claveRuta,nombreRuta,rutas,tarifaRuta} from './rutas.js?v=20261209-tarifa';
+import {datosRuta,claveRuta,nombreRuta,rutas,tarifaRuta} from './rutas.js?v=20261218-juntas350';
 import {setupPaquetes} from './paquetes-panel.js';
 import {setupOperatorPasskeys} from './operator-passkeys.js?v=20261119-compacta1';
 import {setupDriverNotifications} from './avisos.js?v=20261207-timbre';
@@ -300,7 +300,7 @@ function renderMisViajes(){
   estado.textContent=h.cancelado_at?'Cancelado':!h.activo?'Cerrado':!futura?ocupados+' reservados':disponibles?disponibles+' libres · '+ocupados+' reservados':'Completo · '+ocupados+' reservados';
   identidad.append(carro,estado);
   resumen.append(fecha,recorrido,identidad);
-  if(h.modalidad){const modo=document.createElement('span');modo.textContent=etiquetaModalidad(h.modalidad)+' · $'+(h.modalidad==='media'?300:250)+' MXN/asiento';resumen.append(modo);}
+  if(h.modalidad){const modo=document.createElement('span');modo.textContent=etiquetaModalidad(h.modalidad)+' · $'+tarifaRuta(h.origen==='Tepic'&&h.destino==='Las Juntas, Puerto Vallarta'?'Tepic a Las Juntas':h.origen,h.modalidad)+' MXN/asiento';resumen.append(modo);}
   tarjeta.append(resumen);
 
   const disclosure=tripPassengerList(h);tarjeta.append(disclosure);disclosure.open=expanded.has(disclosure.id);
@@ -575,7 +575,7 @@ $('logout').onclick=async()=>{await avisos.stop({unsubscribe:true});const old=se
 $('reintentar-mantenimiento').onclick=load;$('salir-mantenimiento').onclick=()=>$('logout').onclick();
 $('actualizar-app').onclick=()=>{const url=new URL(location.href);url.searchParams.set('actualizar',String(Date.now()));location.replace(url.href);};
 $('refresh').onclick=load;$('buscar').oninput=()=>{$('lista-reservaciones').open=!!$('buscar').value.trim();renderReservations();};$('buscar-pasajero').oninput=renderPassengers;
-const usaModalidad=origen=>['Tepic','Mezcales'].includes(origen);
+const usaModalidad=origen=>Object.hasOwn(rutas,origen);
 const etiquetaModalidad=m=>m==='media'?'Media autopista':m==='libre'?'Carretera libre':'Carretera por confirmar';
 let filas=[],filaId=0;
 function guardarRol(){try{sessionStorage.setItem('r200-rol-borrador',JSON.stringify({conductor:$('conductor').value,salidas:filas.map(f=>({fecha:f.fecha.value,hora:f.hora.value,origen:f.origen.value,modalidad:usaModalidad(f.origen.value)?f.modalidad.value:null}))}));}catch{}}
@@ -589,7 +589,7 @@ function nuevaFila(valores={}){
   else{input.type=campo==='fecha'?'date':'time';input.required=true;input.value=valores[campo]||(campo==='fecha'?today(datosRuta(valores.origen).origen):'');}
   fila[campo]=input;input.onchange=()=>{fila.fecha.min=today(datosRuta(fila.origen.value).origen);guardarRol();};box.append(label,input);grid.append(box);
  }
- const tipoBox=document.createElement('div'),tipoLabel=document.createElement('label'),tipoSelect=document.createElement('select');tipoSelect.id='rol-modalidad-'+id;tipoLabel.htmlFor=tipoSelect.id;tipoLabel.textContent='Carretera';for(const [value,label] of [['','Elige una opción'],['libre','Carretera libre · $250'],['media','Media autopista · $300']]){const op=document.createElement('option');op.value=value;op.textContent=label;tipoSelect.append(op);}tipoSelect.value=valores.modalidad||'';fila.modalidad=tipoSelect;tipoBox.append(tipoLabel,tipoSelect);grid.append(tipoBox);function verTipo(){tipoBox.hidden=!usaModalidad(fila.origen.value);tipoSelect.required=!tipoBox.hidden;}verTipo();const previo=fila.origen.onchange;fila.origen.onchange=()=>{verTipo();previo();};tipoSelect.onchange=guardarRol;
+ const tipoBox=document.createElement('div'),tipoLabel=document.createElement('label'),tipoSelect=document.createElement('select');tipoSelect.id='rol-modalidad-'+id;tipoLabel.htmlFor=tipoSelect.id;tipoLabel.textContent='Carretera';for(const [value,label] of [['','Elige una opción'],['libre','Carretera libre · $250'],['media','Media autopista · $300']]){const op=document.createElement('option');op.value=value;op.textContent=label;tipoSelect.append(op);}tipoSelect.value=valores.modalidad||'';fila.modalidad=tipoSelect;tipoBox.append(tipoLabel,tipoSelect);grid.append(tipoBox);function verTipo(){tipoBox.hidden=!usaModalidad(fila.origen.value);tipoSelect.required=!tipoBox.hidden;tipoSelect.options[1].textContent='Carretera libre · $'+tarifaRuta(fila.origen.value,'libre');tipoSelect.options[2].textContent='Media autopista · $'+tarifaRuta(fila.origen.value,'media');}verTipo();const previo=fila.origen.onchange;fila.origen.onchange=()=>{verTipo();previo();};tipoSelect.onchange=guardarRol;
  fila.fecha.min=today(datosRuta(fila.origen.value).origen);const remove=document.createElement('button');remove.type='button';remove.className='small';remove.textContent='Quitar esta salida';
  remove.onclick=()=>{filas=filas.filter(f=>f!==fila);wrap.remove();guardarRol();};wrap.append(grid,remove);filas.push(fila);$('rol-filas').append(wrap);return fila;
 }
@@ -713,7 +713,9 @@ function mostrarPublicacion(){
  const recorrido=$('publicar-origen').value;
  const aplica=usaModalidad(recorrido),modo=$('publicar-modalidad').value;
  $('publicar-modalidad-fila').hidden=!aplica;
- const tarifa='$'+(aplica&&modo==='media'?300:tarifaRuta(recorrido))+' MXN por asiento';
+ $('publicar-modalidad').options[1].textContent='Carretera libre · $'+tarifaRuta(recorrido,'libre');
+ $('publicar-modalidad').options[2].textContent='Media autopista · $'+tarifaRuta(recorrido,'media');
+ const tarifa='$'+tarifaRuta(recorrido,modo)+' MXN por asiento';
  $('publicar-resumen-modalidad').textContent=aplica?etiquetaModalidad(modo):'';
  for(const precio of document.querySelectorAll('[data-tarifa-publicacion]'))precio.textContent=tarifa;
  $('publicar-resumen-ruta').textContent=nombreRuta(recorrido);
