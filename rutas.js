@@ -8,4 +8,4 @@ export function claveRuta(valor){return Object.hasOwn(rutas,valor)?valor:'Tepic'
 export function datosRuta(valor){return rutas[claveRuta(valor)];}
 export function nombreRuta(valor){const ruta=datosRuta(valor);return ruta.origen+' → '+ruta.destino;}
 
-export function tarifaRuta(valor){return ['Tepic a Las Juntas','Las Juntas, Puerto Vallarta'].includes(claveRuta(valor))?300:250;}
+export function tarifaRuta(valor,modalidad){return (['Tepic a Las Juntas','Las Juntas, Puerto Vallarta'].includes(claveRuta(valor))?300:250)+(modalidad==='media'?50:0);}
