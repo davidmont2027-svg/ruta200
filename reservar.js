@@ -91,6 +91,7 @@ function options(){
  renderAvailableDepartures(groups);
  for(const [hour,items] of groups){const o=document.createElement('option');o.value=hour;const available=items.reduce((a,t)=>a+t.disponibles,0);o.textContent=items[0].hora+' — '+(nombreModalidad(items[0])?nombreModalidad(items[0])+' · ':'')+'$'+precio(items[0])+' · '+available+' lugar(es)';o.disabled=!items.some(t=>t.disponibles>=Number(seats.value));departure.append(o);}
  if([...departure.options].some(o=>o.value===previous&&!o.disabled))departure.value=previous;
+ else if(requested&&selection.get('modalidad')==='anterior')departure.value='';
  else if(requested){const match=[...departure.options].filter(o=>!o.disabled&&o.value.split('|')[0]===requested.slice(0,5));departure.value=match.length===1?match[0].value:'';}
  else departure.value=previous?'':([...departure.options].find(o=>!o.disabled)?.value||'');
  button.disabled=busy||loading||!departure.value;
@@ -152,6 +153,12 @@ const selectedRoute=claveRuta(selection.get('origen'));
 route.value=selectedRoute==='Tepic'?'ida':selectedRoute==='Mezcales'?'vuelta':selectedRoute;
 date.min=today(origin());
 const selectedDate=selection.get('fecha')||'';
+const modoEntrada=selection.get('modalidad');
+if(aplicaModalidad()&&['media','libre'].includes(modoEntrada)){
+ const radio=document.querySelector('input[name="modalidad"][value="'+modoEntrada+'"]');
+ if(radio)radio.checked=true;
+ if(preferredHour)preferredHour=preferredHour.slice(0,5)+'|'+modoEntrada;
+}else if(preferredHour)preferredHour=preferredHour.slice(0,5);
 date.value=/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)&&selectedDate>=date.min?selectedDate:date.min;
 if(!date.value)date.value=date.min;
 const selectedSeats=selection.get('asientos')||'';
