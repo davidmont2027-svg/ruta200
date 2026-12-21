@@ -73,7 +73,7 @@ form.onsubmit = async event => {
     }
     status.textContent = hours.size ? 'Hora local de ' + filters.origen : 'No encontramos una salida con espacio para tu grupo. Prueba otra fecha.';
     const message = 'Hola, Ruta 200. Quiero viajar de ' + filters.origen + ' a ' + destination.value + ' el ' + filters.fecha + ', alrededor de las ___, para ' + filters.asientos + ' personas. ¿Tienen alguna opción?';
-    help.href = 'https://wa.me/523348455057?text=' + encodeURIComponent(message);
+    help.href = 'https://wa.me/523112271061?text=' + encodeURIComponent(message);
     help.hidden = false;
     heading.focus();
   } catch {
