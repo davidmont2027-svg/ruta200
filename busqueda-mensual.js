@@ -69,7 +69,7 @@ async function showResults() {
   }
   const help = $('buscar-otro-horario');
   const timeRequest = month ? ' en ' + new Intl.DateTimeFormat('es-MX',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(selected)) : ' el ' + selected;
-  help.href = 'https://wa.me/523348455057?text=' + encodeURIComponent(
+  help.href = 'https://wa.me/523112271061?text=' + encodeURIComponent(
     'Hola, Ruta 200. Quiero viajar de ' + routeOrigin + ' a ' + destination + timeRequest + ' para ' + requestedSeats + ' personas. ¿Tienen alguna opción?');
   help.hidden = false;
   try {
