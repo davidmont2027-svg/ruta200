@@ -29,3 +29,33 @@ if (audio && document.documentElement.classList.contains('ruta-navidad')) {
   window.addEventListener('pagehide', () => audio.pause());
   tocar();
 }
+
+
+(() => {
+ if (!document.querySelector(".app-install") || location.hash || /[?&](ticket|boleto|tracking|admin|driver|token|viaje)=/i.test(location.search) || Date.now() >= Date.parse('2027-01-07T00:00:00-07:00')) return;
+ const host=document.createElement('div');
+ const root=host.attachShadow({mode:'closed'});
+ root.innerHTML=`<style>
+ dialog{box-sizing:border-box;width:min(89vw,390px);max-height:85dvh;padding:0;border:1px solid #f8db90;border-radius:24px;background:linear-gradient(150deg,#123d89,#061e50);color:white;text-align:center;font:16px/1.45 system-ui;box-shadow:0 16px 60px #00123466}
+ dialog::backdrop{background:#00102a99}
+ section{padding:20px 22px 0;overflow:auto}
+ strong,h2,em{color:#ffe29b}strong{letter-spacing:3px;font-size:14px}
+ h2{font: bold 30px Georgia;margin:12px 0}p{margin:12px 0}
+ button{border:none;cursor:pointer;font:bold 16px system-ui}
+ .x{position:absolute;right:4px;top:4px;width:44px;height:44px;background:transparent;color:white;font-size:26px}
+ .close{background:#ffe29b;color:#082559;border-radius:28px;width:85%;padding:13px;margin:16px auto}
+ dialog[open]{display:flex;flex-direction:column}
+ </style><dialog aria-labelledby="saludo"><button class="x" aria-label="Cerrar saludo">×</button>
+ <section><strong>✦ RUTA 200 ✦</strong>
+ <h2 id="saludo">¡Felices fiestas!</h2>
+ <p>A veces, el mejor regalo es escuchar un «¡ya llegaste!» y recibir ese abrazo que tanto esperabas.</p>
+ <p>Gracias por confiar en nosotros para acercarte a quienes más quieres.</p>
+ <p>Esta Navidad y Año Nuevo te deseamos salud, paz y muchos kilómetros más para volver a encontrarnos.</p>
+ <em>Kilómetros que nos acercan</em></section>
+ <button class="close" autofocus>Cerrar</button></dialog>`;
+ document.body.append(host);
+ const d=root.querySelector('dialog');
+ root.querySelectorAll('button').forEach(b=>b.onclick=()=>d.close());
+ d.onclose=()=>host.remove();
+ d.showModal();
+})();
