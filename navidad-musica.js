@@ -40,17 +40,17 @@ if (audio && document.documentElement.classList.contains('ruta-navidad')) {
  dialog::backdrop{background:#00102a99}
  section{padding:20px 22px 0;overflow:auto}
  strong,h2,em{color:#ffe29b}strong{letter-spacing:3px;font-size:14px}
- h2{font: bold 30px Georgia;margin:12px 0}p{margin:12px 0}
+ h2{font: bold clamp(23px,6.6vw,28px)/1.12 Georgia;text-wrap:balance;margin:12px 0}p{margin:12px 0}
  button{border:none;cursor:pointer;font:bold 16px system-ui}
  .x{position:absolute;right:4px;top:4px;width:44px;height:44px;background:transparent;color:white;font-size:26px}
  .close{background:#ffe29b;color:#082559;border-radius:28px;width:85%;padding:13px;margin:16px auto}
  dialog[open]{display:flex;flex-direction:column}
  </style><dialog aria-labelledby="saludo"><button class="x" aria-label="Cerrar saludo">×</button>
  <section><strong>✦ RUTA 200 ✦</strong>
- <h2 id="saludo">¡Felices fiestas!</h2>
- <p>A veces, el mejor regalo es escuchar un «¡ya llegaste!» y recibir ese abrazo que tanto esperabas.</p>
- <p>Gracias por confiar en nosotros para acercarte a quienes más quieres.</p>
- <p>Esta Navidad y Año Nuevo te deseamos salud, paz y muchos kilómetros más para volver a encontrarnos.</p>
+ <h2 id="saludo">¡Feliz Navidad y próspero Año Nuevo!</h2>
+ <p>A toda la familia Ruta 200, gracias por compartir el camino.</p>
+ <p>A quienes viajan con nosotros, a quienes van al volante y a quienes esperan en casa con los brazos abiertos, les mandamos un abrazo.</p>
+ <p>Que en 2027 haya salud en cada hogar y muchos motivos para decir «¡Ya voy para allá!».</p>
  <em>Kilómetros que nos acercan</em></section>
  <button class="close" autofocus>Cerrar</button></dialog>`;
  document.body.append(host);
