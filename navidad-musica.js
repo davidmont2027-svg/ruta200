@@ -50,7 +50,7 @@ if (audio && document.documentElement.classList.contains('ruta-navidad')) {
  <h2 id="saludo">¡Feliz Navidad y próspero Año Nuevo!</h2>
  <p>A toda la familia Ruta 200, gracias por compartir el camino.</p>
  <p>A quienes viajan con nosotros, a quienes van al volante y a quienes esperan en casa con los brazos abiertos, les mandamos un abrazo.</p>
- <p>Que en 2027 haya salud en cada hogar y muchos motivos para decir «¡Ya voy para allá!».</p>
+ <p>Que en 2027 haya salud en cada hogar y muchos motivos para decir «¡Ya llegué, familia!».</p>
  <em>Kilómetros que nos acercan</em></section>
  <button class="close" autofocus>Cerrar</button></dialog>`;
  document.body.append(host);
